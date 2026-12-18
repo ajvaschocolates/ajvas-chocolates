@@ -13,7 +13,9 @@ import {
   updateProductAction,
   toggleProductStatusAction,
   deleteProductAction,
+  deleteCloudinaryMediaAction,
 } from "@/app/admin/products/actions";
+import { generateSlug } from "@/lib/utils/slugify";
 import {
   Loader2,
   AlertCircle,
@@ -41,6 +43,47 @@ export default function ProductFormClient({
   // Form Fields State
   const [name, setName] = useState(product?.name || "");
   const [slug, setSlug] = useState(product?.slug || "");
+  const [isSlugManual, setIsSlugManual] = useState<boolean>(() => {
+    if (mode === "edit" && product?.slug) {
+      return product.slug !== generateSlug(product.name || "");
+    }
+    return false;
+  });
+
+  function handleNameChange(val: string) {
+    setName(val);
+    if (!isSlugManual) {
+      setSlug(generateSlug(val));
+    }
+  }
+
+  function handleSlugChange(val: string) {
+    setSlug(val);
+    const trimmed = val.trim();
+    if (!trimmed) {
+      setIsSlugManual(false);
+    } else {
+      setIsSlugManual(trimmed !== generateSlug(name));
+    }
+  }
+
+  function handleSlugBlur() {
+    const trimmed = slug.trim();
+    if (!trimmed) {
+      const auto = generateSlug(name);
+      setSlug(auto);
+      setIsSlugManual(false);
+    } else {
+      const normalized = generateSlug(trimmed);
+      setSlug(normalized);
+      setIsSlugManual(normalized !== generateSlug(name));
+    }
+  }
+
+  function handleResetSlugToAuto() {
+    setSlug(generateSlug(name));
+    setIsSlugManual(false);
+  }
   const [categoryId, setCategoryId] = useState(product?.category_id || "");
   const [description, setDescription] = useState(product?.description || "");
   const [price, setPrice] = useState<string>(
@@ -240,6 +283,9 @@ export default function ProductFormClient({
     if (product) {
       setName(product.name || "");
       setSlug(product.slug || "");
+      setIsSlugManual(
+        Boolean(product.slug && product.slug !== generateSlug(product.name || ""))
+      );
       setCategoryId(product.category_id || "");
       setDescription(product.description || "");
       setPrice(product.price !== undefined ? String(product.price) : "");
@@ -400,6 +446,17 @@ export default function ProductFormClient({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  async function handleCancel() {
+    if (mode === "create" && uploadedCreateImages.length > 0) {
+      await Promise.allSettled(
+        uploadedCreateImages.map((img) =>
+          deleteCloudinaryMediaAction(img.publicId || "", img.url)
+        )
+      );
+    }
+    router.push("/admin/products");
+  }
+
   function handleConfirmDeleteProduct() {
     if (!product) return;
     setIsDeleting(true);
@@ -489,12 +546,14 @@ export default function ProductFormClient({
             </button>
           )}
 
-          <Link
-            href="/admin/products"
-            className="px-4 py-2.5 rounded border border-parchment-border bg-parchment-surface text-sm font-medium text-cocoa-950 hover:bg-parchment-muted transition"
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={isPending}
+            className="px-4 py-2.5 rounded border border-parchment-border bg-parchment-surface text-sm font-medium text-cocoa-950 hover:bg-parchment-muted transition disabled:opacity-50"
           >
             Cancel
-          </Link>
+          </button>
 
           <button
             type="button"
@@ -534,26 +593,44 @@ export default function ProductFormClient({
                 type="text"
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => handleNameChange(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-parchment border border-parchment-border rounded-lg text-sm text-cocoa-950 focus:outline-none focus:border-cocoa-700"
               />
             </div>
 
             {/* Slug */}
             <div>
-              <label
-                htmlFor="slug"
-                className="block text-xs font-bold uppercase tracking-wider text-cocoa-950 mb-1.5"
-              >
-                URL Slug / Identifier
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label
+                  htmlFor="slug"
+                  className="block text-xs font-bold uppercase tracking-wider text-cocoa-950"
+                >
+                  URL Slug / Identifier
+                </label>
+                {isSlugManual && name.trim() && (
+                  <button
+                    type="button"
+                    onClick={handleResetSlugToAuto}
+                    className="text-[11px] font-semibold text-burgundy hover:underline"
+                  >
+                    Auto-fill from name
+                  </button>
+                )}
+              </div>
               <input
                 id="slug"
                 type="text"
                 value={slug}
-                onChange={(e) => setSlug(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-parchment border border-parchment-border rounded-lg text-sm font-mono text-cocoa-950 focus:outline-none focus:border-cocoa-700"
+                onChange={(e) => handleSlugChange(e.target.value)}
+                onBlur={handleSlugBlur}
+                placeholder="auto-generated-from-product-name"
+                className="w-full px-3.5 py-2.5 bg-parchment border border-parchment-border rounded-lg text-sm font-mono text-cocoa-950 placeholder:text-cocoa-400 focus:outline-none focus:border-cocoa-700"
               />
+              <p className="mt-1 text-[11px] text-cocoa-500 font-mono truncate">
+                {slug
+                  ? `/products/${slug}`
+                  : "Automatically fills from the product name."}
+              </p>
             </div>
 
             {/* Category Selection */}

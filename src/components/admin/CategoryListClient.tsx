@@ -6,6 +6,7 @@ import { CategoryWithCount } from "@/lib/supabase/admin-catalog";
 import ProductSingleImageUploader from "@/components/admin/ProductSingleImageUploader";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 import { getCloudinaryCmsUploadSignatureAction } from "@/app/admin/homepage/actions";
+import { deleteCloudinaryMediaAction } from "@/app/admin/products/actions";
 import {
   createCategoryAction,
   updateCategoryAction,
@@ -111,9 +112,17 @@ export default function CategoryListClient({
     setIsModalOpen(true);
   }
 
-  // Close Modal
+  // Close Modal (cleans up any newly uploaded image if user cancels without saving)
   function handleCloseModal() {
     if (isSubmitting) return;
+    const savedUrl = editingCategory?.image_url || "";
+    if (
+      modalImageUrl &&
+      modalImageUrl !== savedUrl &&
+      (modalImagePublicId || modalImageUrl.includes("cloudinary.com"))
+    ) {
+      deleteCloudinaryMediaAction(modalImagePublicId, modalImageUrl).catch(() => {});
+    }
     setIsModalOpen(false);
     setEditingCategory(null);
     setModalError(null);

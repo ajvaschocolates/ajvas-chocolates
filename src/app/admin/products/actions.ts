@@ -4,10 +4,13 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/supabase/auth";
 import { revalidatePath } from "next/cache";
 import { validateImageInput } from "@/lib/validation/image-url";
+import { generateSlug } from "@/lib/utils/slugify";
 import { ProductImage } from "@/types/catalog";
 import {
   generateSignedUploadParams,
   destroyCloudinaryAsset,
+  destroyCloudinaryAssetByUrlOrId,
+  cleanupReplacedCloudinaryAsset,
   verifyCloudinaryAssetProductOwnership,
   extractCloudinaryPublicId,
   SignedUploadParams,
@@ -32,16 +35,6 @@ export interface UploadSignatureResult {
   success: boolean;
   error?: string;
   params?: SignedUploadParams;
-}
-
-function slugify(text: string): string {
-  return text
-    .toString()
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/[^\w\-]+/g, "")
-    .replace(/\-\-+/g, "-");
 }
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -169,9 +162,7 @@ export async function createProductAction(
     return { success: false, error: "Valid Other States shipping charge is required (0.00 or higher)." };
   }
 
-  if (!slug) {
-    slug = slugify(name);
-  }
+  slug = slug ? generateSlug(slug) : generateSlug(name);
 
   try {
     const supabase = await createClient();
@@ -227,9 +218,10 @@ export async function createProductAction(
       const recordsToInsert = parsedImages.map((img, idx) => {
         const imageValidation = validateImageInput(img.image_url, name);
         const validUrl = imageValidation.valid && imageValidation.url ? imageValidation.url : img.image_url;
-        const publicId = img.cloudinary_public_id || (validUrl.includes("cloudinary.com")
-          ? `product_${newProduct.id}_${idx + 1}`
-          : `external_url_${crypto.randomUUID()}`);
+        const publicId =
+          (img.cloudinary_public_id || "").trim() ||
+          extractCloudinaryPublicId(validUrl) ||
+          `external_url_${crypto.randomUUID()}`;
         return {
           product_id: newProduct.id,
           image_url: validUrl,
@@ -243,9 +235,10 @@ export async function createProductAction(
     } else if (imageUrl) {
       const imageValidation = validateImageInput(imageUrl, name);
       if (imageValidation.valid && imageValidation.url) {
-        const publicId = cloudinaryPublicIdFromForm || (imageValidation.url.includes("cloudinary.com")
-          ? `product_${newProduct.id}_1`
-          : `external_url_${crypto.randomUUID()}`);
+        const publicId =
+          cloudinaryPublicIdFromForm ||
+          extractCloudinaryPublicId(imageValidation.url) ||
+          `external_url_${crypto.randomUUID()}`;
 
         await supabase.from("product_images").insert({
           product_id: newProduct.id,
@@ -313,6 +306,7 @@ export async function updateProductAction(
   const shippingTnKar = parseFloat(formData.get("shipping_tn_kar") as string || "0");
   const shippingOther = parseFloat(formData.get("shipping_other") as string || "0");
   const imageUrl = (formData.get("image_url") as string || "").trim() || null;
+  const cloudinaryPublicIdFromForm = (formData.get("cloudinary_public_id") as string || "").trim() || null;
 
   if (!name) {
     return { success: false, error: "Product name is required." };
@@ -338,9 +332,7 @@ export async function updateProductAction(
     return { success: false, error: "Valid Other States shipping charge is required (0.00 or higher)." };
   }
 
-  if (!slug) {
-    slug = slugify(name);
-  }
+  slug = slug ? generateSlug(slug) : generateSlug(name);
 
   try {
     const supabase = await createClient();
@@ -387,7 +379,7 @@ export async function updateProductAction(
       if (imageValidation.valid && imageValidation.url) {
         const { data: existingImages, error: fetchImgErr } = await supabase
           .from("product_images")
-          .select("id, image_url")
+          .select("id, image_url, cloudinary_public_id")
           .eq("product_id", productId)
           .order("sort_order", { ascending: true })
           .limit(1);
@@ -399,10 +391,16 @@ export async function updateProductAction(
         if (existingImages && existingImages.length > 0) {
           // Only update primary image if the URL has actually changed from current primary
           if (existingImages[0].image_url !== imageValidation.url) {
+            const newPublicId =
+              cloudinaryPublicIdFromForm ||
+              extractCloudinaryPublicId(imageValidation.url) ||
+              `external_url_${crypto.randomUUID()}`;
+
             const { error: imgUpdateErr } = await supabase
               .from("product_images")
               .update({
                 image_url: imageValidation.url,
+                cloudinary_public_id: newPublicId,
                 updated_at: new Date().toISOString(),
               })
               .eq("id", existingImages[0].id);
@@ -410,12 +408,20 @@ export async function updateProductAction(
             if (imgUpdateErr) {
               return { success: false, error: `Failed to update primary product image: ${imgUpdateErr.message}` };
             }
+
+            await cleanupReplacedCloudinaryAsset(
+              existingImages[0].cloudinary_public_id,
+              existingImages[0].image_url,
+              newPublicId,
+              imageValidation.url
+            ).catch(() => {});
           }
         } else {
           // Insert initial primary image if no images exist yet
-          const publicId = imageValidation.url.includes("cloudinary.com")
-            ? `product_${productId}_1`
-            : `external_url_${crypto.randomUUID()}`;
+          const publicId =
+            cloudinaryPublicIdFromForm ||
+            extractCloudinaryPublicId(imageValidation.url) ||
+            `external_url_${crypto.randomUUID()}`;
 
           const { error: imgInsertErr } = await supabase.from("product_images").insert({
             product_id: productId,
@@ -542,7 +548,7 @@ export async function addProductImageAction(
     if (finalPublicId.startsWith("external_url_") && isCloudinaryUrl) {
       return {
         success: false,
-        error: "Invalid request: external URL marker cannot be paired with a Cloudinary image URL.",
+        error: "Invalid request: external URL marker cannot be paired with an uploaded image URL.",
       };
     }
 
@@ -550,7 +556,7 @@ export async function addProductImageAction(
       if (!isCloudinaryUrl) {
         return {
           success: false,
-          error: "Cloudinary public ID provided, but submitted URL is not a valid Cloudinary image URL.",
+          error: "Uploaded image identifier provided, but submitted URL is not a valid uploaded image URL.",
         };
       }
 
@@ -564,7 +570,7 @@ export async function addProductImageAction(
       if (!verifyRes.valid) {
         return {
           success: false,
-          error: `Cloudinary asset verification failed: ${verifyRes.error || "Ownership or URL mismatch."}`,
+          error: `Image verification failed: ${verifyRes.error || "Ownership or URL mismatch."}`,
         };
       }
       finalPublicId = verifyRes.resource?.publicId || finalPublicId;
@@ -574,14 +580,14 @@ export async function addProductImageAction(
       if (isCloudinaryUrl) {
         return {
           success: false,
-          error: "External URL marker cannot be used for Cloudinary assets.",
+          error: "External URL marker cannot be used for uploaded media assets.",
         };
       }
     } else if (!finalPublicId) {
       if (isCloudinaryUrl) {
         return {
           success: false,
-          error: "Cloudinary direct asset upload requires a valid signed asset public ID.",
+          error: "Uploaded image requires a valid signed asset identifier.",
         };
       }
       // Independent external web image URL flow
@@ -646,13 +652,15 @@ export async function addProductImageAction(
 }
 
 /**
- * Updates an existing product image's URL and alt text.
+ * Updates an existing product image's URL, public ID (when replaced), and alt text.
+ * Automatically deletes the previous Cloudinary asset when the image is changed.
  */
 export async function updateProductImageAction(
   imageId: string,
   productId: string,
   imageUrl: string,
-  altText?: string
+  altText?: string,
+  cloudinaryPublicId?: string
 ): Promise<ProductImageActionResult> {
   const { user, isAdmin } = await getAdminSession();
   if (!user || !isAdmin) {
@@ -674,10 +682,55 @@ export async function updateProductImageAction(
   try {
     const supabase = await createClient();
 
+    // Fetch existing image record before updating so we can clean up the old asset if changed
+    const { data: existingImage } = await supabase
+      .from("product_images")
+      .select("id, image_url, cloudinary_public_id")
+      .eq("id", imageId)
+      .eq("product_id", productId)
+      .maybeSingle();
+
+    if (!existingImage) {
+      return {
+        success: false,
+        error: "Image record not found or does not belong to the specified product.",
+      };
+    }
+
+    const urlChanged = existingImage.image_url !== validation.url;
+    let nextPublicId = existingImage.cloudinary_public_id;
+    let newlyUploadedPublicId: string | null = null;
+
+    if (urlChanged) {
+      const providedId = (cloudinaryPublicId || "").trim();
+      const extractedId = extractCloudinaryPublicId(validation.url);
+
+      if (providedId && !providedId.startsWith("external_url_")) {
+        const verifyRes = await verifyCloudinaryAssetProductOwnership(
+          providedId,
+          productId,
+          validation.url
+        );
+        if (!verifyRes.valid) {
+          return {
+            success: false,
+            error: `Image verification failed: ${verifyRes.error || "Ownership or URL mismatch."}`,
+          };
+        }
+        nextPublicId = verifyRes.resource?.publicId || providedId;
+        newlyUploadedPublicId = nextPublicId;
+      } else if (extractedId) {
+        nextPublicId = extractedId;
+      } else {
+        nextPublicId = `external_url_${crypto.randomUUID()}`;
+      }
+    }
+
     const { data: updatedImage, error: updateErr } = await supabase
       .from("product_images")
       .update({
         image_url: validation.url,
+        cloudinary_public_id: nextPublicId,
         alt_text: validation.altText || null,
         updated_at: new Date().toISOString(),
       })
@@ -687,12 +740,25 @@ export async function updateProductImageAction(
       .maybeSingle();
 
     if (updateErr || !updatedImage) {
+      if (newlyUploadedPublicId) {
+        await destroyCloudinaryAsset(newlyUploadedPublicId).catch(() => {});
+      }
       return {
         success: false,
         error:
           updateErr?.message ||
           "Image record not found or does not belong to the specified product.",
       };
+    }
+
+    // Delete old Cloudinary asset if the image was replaced
+    if (urlChanged) {
+      await cleanupReplacedCloudinaryAsset(
+        existingImage.cloudinary_public_id,
+        existingImage.image_url,
+        nextPublicId,
+        validation.url
+      ).catch(() => {});
     }
 
     const authoritativeImages = await fetchAuthoritativeProductImages(supabase, productId);
@@ -788,20 +854,12 @@ export async function deleteProductImageAction(
     }
 
     // Step 2: Ensure Cloudinary Asset Destruction
-    const publicIdToDestroy =
-      targetImg.cloudinary_public_id ||
-      extractCloudinaryPublicId(targetImg.image_url);
-
-    if (
-      publicIdToDestroy &&
-      !publicIdToDestroy.startsWith("external_url_")
-    ) {
-      const destroyRes = await destroyCloudinaryAsset(publicIdToDestroy);
-      if (!destroyRes.success && destroyRes.error && !destroyRes.error.includes("not found")) {
-        warningMessage = `Database record deleted, but Cloudinary asset cleanup reported: ${
-          destroyRes.error
-        }. Public ID: ${publicIdToDestroy}`;
-      }
+    const destroyRes = await destroyCloudinaryAssetByUrlOrId(
+      targetImg.cloudinary_public_id,
+      targetImg.image_url
+    );
+    if (!destroyRes.success && destroyRes.error && !destroyRes.error.includes("not found")) {
+      warningMessage = `Image removed from gallery, but remote file cleanup reported: ${destroyRes.error}`;
     }
 
     const authoritativeImages = await fetchAuthoritativeProductImages(supabase, productId);
@@ -886,23 +944,25 @@ export async function cleanupOrphanedAssetAction(
  * Returns immediately with success if not a Cloudinary asset.
  */
 export async function deleteCloudinaryMediaAction(
-  urlOrPublicId: string
+  urlOrPublicId: string,
+  fallbackUrl?: string
 ): Promise<{ success: boolean; error?: string }> {
   const { user, isAdmin } = await getAdminSession();
   if (!user || !isAdmin) {
     return { success: false, error: "Unauthorized: Admin privileges required." };
   }
 
-  if (!urlOrPublicId || typeof urlOrPublicId !== "string") {
+  if (
+    (!urlOrPublicId || typeof urlOrPublicId !== "string") &&
+    (!fallbackUrl || typeof fallbackUrl !== "string")
+  ) {
     return { success: true };
   }
 
-  const publicId = extractCloudinaryPublicId(urlOrPublicId);
-  if (!publicId) {
-    return { success: true };
-  }
-
-  const res = await destroyCloudinaryAsset(publicId);
+  const res = await destroyCloudinaryAssetByUrlOrId(
+    urlOrPublicId || null,
+    fallbackUrl || null
+  );
   return { success: res.success, error: res.error };
 }
 
@@ -1141,11 +1201,10 @@ export async function deleteProductAction(
     // Step 3: Cleanup Cloudinary assets safely
     if (productImages && productImages.length > 0) {
       for (const img of productImages) {
-        const pubId =
-          img.cloudinary_public_id || extractCloudinaryPublicId(img.image_url);
-        if (pubId && !pubId.startsWith("external_url_")) {
-          await destroyCloudinaryAsset(pubId).catch(() => {});
-        }
+        await destroyCloudinaryAssetByUrlOrId(
+          img.cloudinary_public_id,
+          img.image_url
+        ).catch(() => {});
       }
     }
 

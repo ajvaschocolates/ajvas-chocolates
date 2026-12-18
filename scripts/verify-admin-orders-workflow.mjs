@@ -279,6 +279,25 @@ assert(
   "Currency formatting corrupted"
 );
 
+assert(
+  "Displays 'Order Status: Shipped' in WhatsApp shipping message when order is Processing",
+  generatedMsg.includes("Order Status: Shipped") && !generatedMsg.includes("Order Status: Processing"),
+  "Expected WhatsApp shipping message to show 'Order Status: Shipped' for a processing order"
+);
+
+const deliveredMsg = generateOrderWhatsAppMessage(
+  { ...mockOrder, order_status: "delivered" },
+  {
+    trackingLabel: "AWB Number",
+    trackingValue: "BD998877665",
+  }
+);
+assert(
+  "Preserves 'Order Status: Delivered' in WhatsApp message when order is Delivered",
+  deliveredMsg.includes("Order Status: Delivered"),
+  "Expected WhatsApp message to preserve 'Order Status: Delivered'"
+);
+
 // URL generation and round-trip decode verification
 const whatsappUrl = buildWhatsAppChatUrl("9876543210", generatedMsg);
 assert(

@@ -13,6 +13,7 @@ import {
   deleteHeroBannerAction,
   updateHomepageSectionAction,
 } from "@/app/admin/homepage/actions";
+import { deleteCloudinaryMediaAction } from "@/app/admin/products/actions";
 import {
   Plus,
   Edit2,
@@ -155,6 +156,20 @@ export default function HomepageCmsClient({
     setHeroError(null);
     setHeroSuccess(null);
     setIsBannerModalOpen(true);
+  }
+
+  // Close Hero Modal (cleans up any newly uploaded unsaved banner image on cancel)
+  function handleCloseHeroModal() {
+    if (isHeroSubmitting) return;
+    const savedUrl = editingBanner?.image_url || "";
+    if (
+      heroImageUrl &&
+      heroImageUrl !== savedUrl &&
+      (heroImagePublicId || heroImageUrl.includes("cloudinary.com"))
+    ) {
+      deleteCloudinaryMediaAction(heroImagePublicId, heroImageUrl).catch(() => {});
+    }
+    setIsBannerModalOpen(false);
   }
 
   // Submit Hero Form
@@ -640,7 +655,7 @@ export default function HomepageCmsClient({
 
                 <div>
                   <label className="block font-mono text-[11px] uppercase tracking-wider text-cocoa-700 mb-1 font-semibold">
-                    Card Image (Cloudinary Upload)
+                    Card Image
                   </label>
                   <ProductSingleImageUploader
                     currentImageUrl={geImageUrl}
@@ -777,7 +792,7 @@ export default function HomepageCmsClient({
 
                 <div>
                   <label className="block font-mono text-[11px] uppercase tracking-wider text-cocoa-700 mb-1 font-semibold">
-                    Card Image (Cloudinary Upload)
+                    Card Image
                   </label>
                   <ProductSingleImageUploader
                     currentImageUrl={bsImageUrl}
@@ -920,7 +935,7 @@ export default function HomepageCmsClient({
 
             <div>
               <label className="block font-mono text-[11px] uppercase tracking-wider text-cocoa-700 mb-1 font-semibold">
-                Full-Width Background Image (Cloudinary Upload)
+                Full-Width Background Image
               </label>
               <ProductSingleImageUploader
                 currentImageUrl={ctaImageUrl}
@@ -973,7 +988,7 @@ export default function HomepageCmsClient({
               </div>
               <button
                 type="button"
-                onClick={() => setIsBannerModalOpen(false)}
+                onClick={handleCloseHeroModal}
                 disabled={isHeroSubmitting}
                 className="rounded p-1.5 text-cocoa-400 hover:bg-parchment-muted hover:text-cocoa-700 transition-colors"
                 aria-label="Close modal"
@@ -1146,7 +1161,7 @@ export default function HomepageCmsClient({
               <div className="shrink-0 flex items-center justify-end gap-3 p-4 border-t border-parchment-border bg-parchment-surface">
                 <button
                   type="button"
-                  onClick={() => setIsBannerModalOpen(false)}
+                  onClick={handleCloseHeroModal}
                   disabled={isHeroSubmitting}
                   className="rounded border border-parchment-border bg-white px-4 py-2 text-xs font-semibold text-cocoa-700 hover:bg-parchment-muted transition-colors"
                 >

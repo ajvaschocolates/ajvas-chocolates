@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/supabase/auth";
 import { revalidatePath } from "next/cache";
 import {
-  destroyCloudinaryAsset,
+  destroyCloudinaryAssetByUrlOrId,
+  cleanupReplacedCloudinaryAsset,
   extractCloudinaryPublicId,
 } from "@/lib/cloudinary/server";
 
@@ -29,7 +30,9 @@ export async function createCategoryAction(
   const name = (formData.get("name") as string || "").trim();
   const status = (formData.get("status") as string || "active") as "active" | "inactive";
   const imageUrl = (formData.get("image_url") as string || "").trim() || null;
-  const imagePublicId = (formData.get("image_public_id") as string || "").trim() || null;
+  const imagePublicId =
+    (formData.get("image_public_id") as string || "").trim() ||
+    (imageUrl ? extractCloudinaryPublicId(imageUrl) : null);
   const displayOrderRaw = formData.get("display_order");
   const displayOrder = displayOrderRaw !== null && displayOrderRaw !== "" ? parseInt(String(displayOrderRaw), 10) : 0;
 
@@ -99,7 +102,9 @@ export async function updateCategoryAction(
   const name = (formData.get("name") as string || "").trim();
   const status = (formData.get("status") as string || "active") as "active" | "inactive";
   const imageUrl = (formData.get("image_url") as string || "").trim() || null;
-  const imagePublicId = (formData.get("image_public_id") as string || "").trim() || null;
+  const imagePublicId =
+    (formData.get("image_public_id") as string || "").trim() ||
+    (imageUrl ? extractCloudinaryPublicId(imageUrl) : null);
   const displayOrderRaw = formData.get("display_order");
   const displayOrder = displayOrderRaw !== null && displayOrderRaw !== "" ? parseInt(String(displayOrderRaw), 10) : 0;
 
@@ -109,6 +114,13 @@ export async function updateCategoryAction(
 
   try {
     const supabase = await createClient();
+
+    // Fetch existing image info before updating so replaced/removed assets can be deleted from Cloudinary
+    const { data: existingCategory } = await supabase
+      .from("categories")
+      .select("image_public_id, image_url")
+      .eq("id", categoryId)
+      .maybeSingle();
 
     const { error: updateError } = await supabase
       .from("categories")
@@ -134,6 +146,15 @@ export async function updateCategoryAction(
           ? "A category with this name already exists. Please choose a unique name."
           : updateError.message || "Failed to update category.",
       };
+    }
+
+    if (existingCategory) {
+      await cleanupReplacedCloudinaryAsset(
+        existingCategory.image_public_id,
+        existingCategory.image_url,
+        imagePublicId,
+        imageUrl
+      ).catch(() => {});
     }
 
     revalidatePath("/admin/categories");
@@ -240,12 +261,10 @@ export async function deleteCategoryAction(
 
     // Cleanup Cloudinary asset if present
     if (categoryData) {
-      const publicId =
-        categoryData.image_public_id ||
-        extractCloudinaryPublicId(categoryData.image_url || "");
-      if (publicId) {
-        await destroyCloudinaryAsset(publicId);
-      }
+      await destroyCloudinaryAssetByUrlOrId(
+        categoryData.image_public_id,
+        categoryData.image_url
+      ).catch(() => {});
     }
 
     revalidatePath("/admin/categories");
