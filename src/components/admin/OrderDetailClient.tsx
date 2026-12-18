@@ -2,9 +2,15 @@
 
 import { useState, useTransition, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Order, ActiveOrderStatus } from "@/types/orders";
-import { updateOrderStatusAction, updateOrderTrackingAction } from "@/app/admin/orders/actions";
+import {
+  updateOrderStatusAction,
+  updateOrderTrackingAction,
+  deleteOrderAction,
+} from "@/app/admin/orders/actions";
 import OrderStatusBadge from "./OrderStatusBadge";
+import DeleteConfirmModal from "./DeleteConfirmModal";
 import {
   generateOrderWhatsAppMessage,
   openWhatsAppChat,
@@ -30,6 +36,7 @@ import {
   Printer,
   AlertTriangle,
   X,
+  Trash2,
 } from "lucide-react";
 import AddressSlipPrintModal from "./AddressSlipPrintModal";
 import { validateOrderForSlip } from "@/lib/orders/slip-utils";
@@ -39,9 +46,13 @@ interface OrderDetailClientProps {
 }
 
 export default function OrderDetailClient({ initialOrder }: OrderDetailClientProps) {
+  const router = useRouter();
   const [order, setOrder] = useState<Order>(initialOrder);
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const [printAddressError, setPrintAddressError] = useState<string | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [isDeletingOrder, setIsDeletingOrder] = useState(false);
+  const [deleteOrderError, setDeleteOrderError] = useState<string | null>(null);
   const [targetStatus, setTargetStatus] = useState<ActiveOrderStatus>(
     order.order_status === "cancelled" ? "pending" : (order.order_status as ActiveOrderStatus)
   );
@@ -203,6 +214,26 @@ export default function OrderDetailClient({ initialOrder }: OrderDetailClientPro
     }
   }
 
+  async function handleConfirmDeleteOrder() {
+    if (isDeletingOrder) return;
+    setIsDeletingOrder(true);
+    setDeleteOrderError(null);
+    try {
+      const res = await deleteOrderAction(order.id);
+      if (res.success) {
+        setDeleteModalOpen(false);
+        router.push("/admin/orders");
+        router.refresh();
+      } else {
+        setDeleteOrderError(res.error || "Failed to delete order.");
+      }
+    } catch {
+      setDeleteOrderError("Network error while deleting order. Please try again.");
+    } finally {
+      setIsDeletingOrder(false);
+    }
+  }
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
       {/* Header Bar */}
@@ -234,6 +265,20 @@ export default function OrderDetailClient({ initialOrder }: OrderDetailClientPro
           <p className="text-xs text-cocoa-600 font-mono mt-1">
             Placed on {new Date(order.created_at).toLocaleString("en-IN")}
           </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteOrderError(null);
+              setDeleteModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-800 text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete Order</span>
+          </button>
         </div>
       </div>
 
@@ -853,6 +898,35 @@ export default function OrderDetailClient({ initialOrder }: OrderDetailClientPro
         onClose={() => setPrintModalOpen(false)}
         orders={[order]}
         autoTriggerPrint={true}
+      />
+
+      {/* Delete Order Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={deleteModalOpen}
+        onClose={() => {
+          if (!isDeletingOrder) {
+            setDeleteModalOpen(false);
+            setDeleteOrderError(null);
+          }
+        }}
+        onConfirm={handleConfirmDeleteOrder}
+        isDeleting={isDeletingOrder}
+        error={deleteOrderError}
+        title="Delete Order"
+        confirmText="Delete Order"
+        description={
+          <p>
+            Are you sure you want to permanently delete order{" "}
+            <span className="font-mono font-bold text-cocoa-950">
+              #{order.order_number}
+            </span>{" "}
+            for{" "}
+            <span className="font-semibold text-cocoa-950">
+              {order.customer_name}
+            </span>
+            ? This will remove the order, its items, and its status history. This action cannot be undone.
+          </p>
+        }
       />
     </div>
   );

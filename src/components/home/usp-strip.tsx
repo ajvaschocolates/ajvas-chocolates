@@ -1,6 +1,7 @@
 import React from "react";
 import { Award, Gift, Truck, Heart } from "lucide-react";
 import { Container } from "@/components/ui/container";
+import { HomeStagger, HomeStaggerItem } from "@/components/home/home-motion";
 
 export function UspStrip() {
   const uspItems = [
@@ -29,29 +30,31 @@ export function UspStrip() {
   return (
     <section className="w-full bg-[#180d09] py-6 sm:py-8">
       <Container>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-center">
+        <HomeStagger
+          staggerDelay={0.07}
+          className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-center"
+        >
           {uspItems.map((item) => {
             const IconComp = item.icon;
             return (
-              <div
-                key={item.title}
-                className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-3.5 p-3 sm:px-6 transition-colors hover:bg-white/[0.02]"
-              >
-                <div className="w-11 h-11 rounded-full bg-[#2a140d] flex items-center justify-center text-[#c99d52] shrink-0 shadow-sm">
-                  <IconComp className="w-5 h-5 stroke-[1.75]" />
+              <HomeStaggerItem key={item.title} distance={14} duration={0.55}>
+                <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-3.5 p-3 sm:px-6 transition-colors hover:bg-white/[0.02]">
+                  <div className="w-11 h-11 rounded-full bg-[#2a140d] flex items-center justify-center text-[#c99d52] shrink-0 shadow-sm">
+                    <IconComp className="w-5 h-5 stroke-[1.75]" />
+                  </div>
+                  <div className="flex flex-col">
+                    <h4 className="font-heading text-sm sm:text-base  text-[#faf4f0] leading-snug">
+                      {item.title}
+                    </h4>
+                    <p className="font-sans text-xs text-[#d0c4b8]/75 mt-0.5 font-normal">
+                      {item.subtitle}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex flex-col">
-                  <h4 className="font-heading text-sm sm:text-base  text-[#faf4f0] leading-snug">
-                    {item.title}
-                  </h4>
-                  <p className="font-sans text-xs text-[#d0c4b8]/75 mt-0.5 font-normal">
-                    {item.subtitle}
-                  </p>
-                </div>
-              </div>
+              </HomeStaggerItem>
             );
           })}
-        </div>
+        </HomeStagger>
       </Container>
     </section>
   );

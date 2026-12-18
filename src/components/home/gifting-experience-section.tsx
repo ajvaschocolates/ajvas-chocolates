@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { HomepageSection } from "@/types/cms";
 import { Container } from "@/components/ui/container";
+import { HomeStagger, HomeStaggerItem } from "@/components/home/home-motion";
 
 export interface GiftingExperienceSectionProps {
   section?: HomepageSection | null;
@@ -54,8 +55,12 @@ export function GiftingExperienceSection({
       id="editorial-showcase"
     >
       <Container>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 lg:gap-8">
+        <HomeStagger
+          staggerDelay={0.1}
+          className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 lg:gap-8"
+        >
           {/* Card 1: Truffles (Image on Left, Text on Right) */}
+          <HomeStaggerItem distance={18}>
           <div className="group relative overflow-hidden rounded-sm bg-[#e5e0d8] shadow-md transition-all duration-300 hover:shadow-xl min-h-[220px] sm:min-h-[250px] lg:min-h-[270px] flex items-center">
             {/* Left Image Area */}
             <div className="absolute inset-y-0 left-0 w-1/2 sm:w-[46%] overflow-hidden">
@@ -90,8 +95,10 @@ export function GiftingExperienceSection({
               </Link>
             </div>
           </div>
+          </HomeStaggerItem>
 
           {/* Card 2: Choco Bites (Text on Left, Image on Right) */}
+          <HomeStaggerItem distance={18}>
           <div className="group relative overflow-hidden rounded-sm bg-[#e5e0d8] shadow-md transition-all duration-300 hover:shadow-xl min-h-[220px] sm:min-h-[250px] lg:min-h-[270px] flex items-center">
             {/* Left Text Area */}
             <div className="relative z-10 w-full pr-[46%] sm:pr-[44%] pl-4 sm:pl-6 lg:pl-8 py-6 sm:py-8 flex flex-col justify-center">
@@ -126,7 +133,8 @@ export function GiftingExperienceSection({
               <div className="absolute inset-0 bg-gradient-to-l from-transparent via-transparent to-[#e5e0d8]" />
             </div>
           </div>
-        </div>
+          </HomeStaggerItem>
+        </HomeStagger>
       </Container>
     </section>
   );

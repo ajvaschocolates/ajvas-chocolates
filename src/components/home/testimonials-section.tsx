@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Container } from "@/components/ui/container";
+import { HomeStagger, HomeStaggerItem } from "@/components/home/home-motion";
 import { HomepageSection, TestimonialItem, TestimonialsSectionData } from "@/types/cms";
 import {
   DEFAULT_LEFT_IMAGE,
@@ -53,18 +54,25 @@ export function TestimonialsSection({ section }: TestimonialsSectionProps) {
       onMouseLeave={() => setIsPaused(false)}
     >
       <Container>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6 items-stretch">
+        <HomeStagger
+          staggerDelay={0.09}
+          className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6 items-stretch"
+        >
           {/* Left Decorative Image (Round Chocolate Gift Tin) - Desktop Only */}
-          <div className="hidden lg:block relative rounded-sm overflow-hidden shadow-xl lg:h-[290px] bg-[#1a0e09]">
+          <HomeStaggerItem
+            distance={18}
+            className="hidden lg:block relative rounded-sm overflow-hidden shadow-xl lg:h-[290px] bg-[#1a0e09]"
+          >
             <img
               src={leftImageUrl}
               alt="Artisanal chocolate gift tin"
               className="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105"
               loading="lazy"
             />
-          </div>
+          </HomeStaggerItem>
 
           {/* Center Testimonial Card */}
+          <HomeStaggerItem distance={18} className="w-full">
           <div className="relative rounded-sm bg-[#1e1b19] p-4 sm:p-5 lg:p-6 flex flex-col justify-between items-center text-center shadow-xl h-auto min-h-[250px] sm:min-h-[270px] lg:h-[290px] border border-white/5 w-full">
             {/* Top: Customer Avatar with Terracotta Ring */}
             <div className="pt-1">
@@ -121,17 +129,21 @@ export function TestimonialsSection({ section }: TestimonialsSectionProps) {
               ))}
             </div>
           </div>
+          </HomeStaggerItem>
 
           {/* Right Decorative Image (Golden Truffles in Glass) - Desktop Only */}
-          <div className="hidden lg:block relative rounded-sm overflow-hidden shadow-xl lg:h-[290px] bg-[#1a0e09]">
+          <HomeStaggerItem
+            distance={18}
+            className="hidden lg:block relative rounded-sm overflow-hidden shadow-xl lg:h-[290px] bg-[#1a0e09]"
+          >
             <img
               src={rightImageUrl}
               alt="Golden chocolate truffles confections"
               className="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105"
               loading="lazy"
             />
-          </div>
-        </div>
+          </HomeStaggerItem>
+        </HomeStagger>
       </Container>
     </section>
   );

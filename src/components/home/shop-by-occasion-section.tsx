@@ -6,6 +6,7 @@ import { Sparkles } from "lucide-react";
 import { Category } from "@/types/catalog";
 import { Container } from "@/components/ui/container";
 import { slugifyCategoryName } from "@/lib/seo";
+import { HomeReveal } from "@/components/home/home-motion";
 
 export interface ShopByOccasionSectionProps {
   categories?: Category[];
@@ -60,7 +61,10 @@ export function ShopByOccasionSection({ categories }: ShopByOccasionSectionProps
         {/* Section Header:
             Mobile  → left-aligned
             Desktop → centered (preserved from before) */}
-        <div className="flex flex-col items-start sm:items-center text-left sm:text-center mb-6 sm:mb-10">
+        <HomeReveal
+          distance={16}
+          className="flex flex-col items-start sm:items-center text-left sm:text-center mb-6 sm:mb-10"
+        >
           <h2 className="font-heading text-3xl sm:text-4xl text-[#faf4f0]">
             Shop by{" "}
             <span className="font-heading font-normal text-amber-200">
@@ -70,18 +74,19 @@ export function ShopByOccasionSection({ categories }: ShopByOccasionSectionProps
           <p className="font-subtitle text-xs sm:text-xl text-[#ffffe3] mt-2 font-normal tracking-wide">
             Because every moment deserves something sweeter.
           </p>
-        </div>
+        </HomeReveal>
 
         {/* Category Card Carousel
             Mobile  → 2 cards visible at once, horizontal scroll
             Desktop → existing layout (auto-scroll when overflowing) */}
-        <div
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-          onTouchStart={() => setIsHovered(true)}
-          onTouchEnd={() => setIsHovered(false)}
-          className="relative w-full"
-        >
+        <HomeReveal distance={18} delay={0.1} className="relative w-full">
+          <div
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+            onTouchStart={() => setIsHovered(true)}
+            onTouchEnd={() => setIsHovered(false)}
+            className="relative w-full"
+          >
           <div
             ref={scrollRef}
             className="flex gap-3 sm:gap-5 overflow-x-auto pb-4 pt-1 scrollbar-none snap-x snap-mandatory sm:justify-center"
@@ -128,7 +133,8 @@ export function ShopByOccasionSection({ categories }: ShopByOccasionSectionProps
               );
             })}
           </div>
-        </div>
+          </div>
+        </HomeReveal>
       </Container>
     </section>
   );

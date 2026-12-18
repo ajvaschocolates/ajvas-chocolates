@@ -4,11 +4,16 @@ import { useState, useRef, useEffect, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Order, OrderItem, ActiveOrderStatus, ACTIVE_ORDER_STATUSES } from "@/types/orders";
-import { updateOrderStatusAction, getAdminOrdersForDateAction } from "@/app/admin/orders/actions";
+import {
+  updateOrderStatusAction,
+  getAdminOrdersForDateAction,
+  deleteOrdersAction,
+} from "@/app/admin/orders/actions";
 import { getOrderStatusStyle } from "@/lib/orders/status-utils";
 import OrderStatusBadge from "./OrderStatusBadge";
 import WhatsAppShippingModal, { WhatsAppIcon } from "./WhatsAppShippingModal";
 import ProductQuickViewModal from "./ProductQuickViewModal";
+import DeleteConfirmModal from "./DeleteConfirmModal";
 import {
   Search,
   ShoppingBag,
@@ -24,6 +29,7 @@ import {
   CalendarDays,
   ArrowUpDown,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import AddressSlipPrintModal from "./AddressSlipPrintModal";
 import { validateOrderForSlip } from "@/lib/orders/slip-utils";
@@ -99,6 +105,11 @@ export default function OrderListClient({ initialOrders, loadLimit }: OrderListC
   const [quickViewModalOpen, setQuickViewModalOpen] = useState(false);
   const [quickViewOrder, setQuickViewOrder] = useState<Order | null>(null);
   const [quickViewItem, setQuickViewItem] = useState<OrderItem | null>(null);
+
+  // Order Deletion (Single & Bulk) State
+  const [ordersPendingDelete, setOrdersPendingDelete] = useState<Order[]>([]);
+  const [isDeletingOrders, setIsDeletingOrders] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   function handleOpenProductQuickView(order: Order, item?: OrderItem | null) {
     setQuickViewOrder(order);
@@ -290,6 +301,61 @@ export default function OrderListClient({ initialOrders, loadLimit }: OrderListC
     setOrdersToPrint(selected);
     setAutoTriggerPrint(true);
     setPrintModalOpen(true);
+  }
+
+  // Delete Handlers (Single & Bulk)
+  function handleRequestDeleteSingle(order: Order) {
+    setDeleteError(null);
+    setOrdersPendingDelete([order]);
+  }
+
+  function handleRequestDeleteSelected() {
+    const selected = allOrders.filter((o) => selectedOrderIds.has(o.id));
+    if (selected.length === 0) return;
+    setDeleteError(null);
+    setOrdersPendingDelete(selected);
+  }
+
+  async function handleConfirmDeleteOrders() {
+    if (ordersPendingDelete.length === 0 || isDeletingOrders) return;
+
+    const targetIds = ordersPendingDelete.map((o) => o.id);
+    const targetCount = ordersPendingDelete.length;
+    const singleOrderNumber = targetCount === 1 ? ordersPendingDelete[0].order_number : null;
+
+    setIsDeletingOrders(true);
+    setDeleteError(null);
+    setStatusNotification(null);
+
+    try {
+      const res = await deleteOrdersAction(targetIds);
+      if (res.success) {
+        const deletedSet = new Set(res.deletedIds || targetIds);
+        setOrders((prev) => prev.filter((o) => !deletedSet.has(o.id)));
+        setDateOrders((prev) => prev.filter((o) => !deletedSet.has(o.id)));
+        setSelectedOrderIds((prev) => {
+          const next = new Set(prev);
+          deletedSet.forEach((id) => next.delete(id));
+          return next;
+        });
+        setOrdersPendingDelete([]);
+
+        const deletedCount = res.deletedCount ?? deletedSet.size;
+        setStatusNotification({
+          type: "success",
+          message: singleOrderNumber
+            ? `Order #${singleOrderNumber} was deleted permanently.`
+            : `${deletedCount} order${deletedCount === 1 ? "" : "s"} deleted permanently.`,
+        });
+        router.refresh();
+      } else {
+        setDeleteError(res.error || "Failed to delete order(s).");
+      }
+    } catch {
+      setDeleteError("Network error while deleting order(s). Please try again.");
+    } finally {
+      setIsDeletingOrders(false);
+    }
   }
 
   // Date filter: fetch the full IST day from the server so historical days beyond the
@@ -492,7 +558,7 @@ export default function OrderListClient({ initialOrders, loadLimit }: OrderListC
         </div>
 
         {/* Action Button Strip */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handlePrintSelected}
@@ -507,6 +573,24 @@ export default function OrderListClient({ initialOrders, loadLimit }: OrderListC
             <Printer className="w-3.5 h-3.5" />
             <span>
               Print Selected Address Slips
+              {selectedOrderIds.size > 0 ? ` (${selectedOrderIds.size})` : ""}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRequestDeleteSelected}
+            disabled={selectedOrderIds.size === 0}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs h-8 cursor-pointer"
+            title={
+              selectedOrderIds.size === 0
+                ? "Select one or more orders to delete"
+                : `Delete ${selectedOrderIds.size} selected order(s)`
+            }
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>
+              Delete Selected
               {selectedOrderIds.size > 0 ? ` (${selectedOrderIds.size})` : ""}
             </span>
           </button>
@@ -692,15 +776,26 @@ export default function OrderListClient({ initialOrders, loadLimit }: OrderListC
           {/* Compact Results Summary & Quick Bulk Action */}
           <div className="flex items-center gap-2 text-xs text-cocoa-600 shrink-0 justify-between sm:justify-end" aria-live="polite">
             {selectedOrderIds.size > 0 && (
-              <button
-                type="button"
-                onClick={handlePrintSelected}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-cocoa-950 hover:bg-cocoa-900 text-white text-[11px] font-semibold transition-colors shadow-2xs h-7 cursor-pointer"
-                title={`Print address slips for ${selectedOrderIds.size} selected order(s)`}
-              >
-                <Printer className="w-3 h-3" />
-                <span>Print Slips ({selectedOrderIds.size})</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handlePrintSelected}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-cocoa-950 hover:bg-cocoa-900 text-white text-[11px] font-semibold transition-colors shadow-2xs h-7 cursor-pointer"
+                  title={`Print address slips for ${selectedOrderIds.size} selected order(s)`}
+                >
+                  <Printer className="w-3 h-3" />
+                  <span>Print Slips ({selectedOrderIds.size})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRequestDeleteSelected}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors shadow-2xs h-7 cursor-pointer"
+                  title={`Delete ${selectedOrderIds.size} selected order(s)`}
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Delete ({selectedOrderIds.size})</span>
+                </button>
+              </div>
             )}
 
             <div className="flex items-center gap-1.5">
@@ -1067,6 +1162,17 @@ export default function OrderListClient({ initialOrders, loadLimit }: OrderListC
                           <Eye className="w-3 h-3" />
                           <span>View</span>
                         </Link>
+
+                        {/* Delete Single Order Button */}
+                        <button
+                          type="button"
+                          onClick={() => handleRequestDeleteSingle(o)}
+                          title={`Delete order #${o.order_number}`}
+                          aria-label={`Delete order ${o.order_number}`}
+                          className="inline-flex items-center justify-center p-1.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-800 transition-colors shadow-2xs shrink-0 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -1116,6 +1222,63 @@ export default function OrderListClient({ initialOrders, loadLimit }: OrderListC
         }}
         order={quickViewOrder}
         initialItem={quickViewItem}
+      />
+
+      {/* Delete Order(s) Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={ordersPendingDelete.length > 0}
+        onClose={() => {
+          if (!isDeletingOrders) {
+            setOrdersPendingDelete([]);
+            setDeleteError(null);
+          }
+        }}
+        onConfirm={handleConfirmDeleteOrders}
+        isDeleting={isDeletingOrders}
+        error={deleteError}
+        title={
+          ordersPendingDelete.length === 1
+            ? "Delete Order"
+            : `Delete ${ordersPendingDelete.length} Orders`
+        }
+        confirmText={
+          ordersPendingDelete.length === 1
+            ? "Delete Order"
+            : `Delete ${ordersPendingDelete.length} Orders`
+        }
+        description={
+          ordersPendingDelete.length === 1 ? (
+            <p>
+              Are you sure you want to permanently delete order{" "}
+              <span className="font-mono font-bold text-cocoa-950">
+                #{ordersPendingDelete[0].order_number}
+              </span>{" "}
+              for{" "}
+              <span className="font-semibold text-cocoa-950">
+                {ordersPendingDelete[0].customer_name}
+              </span>
+              ? This will remove the order, its items, and its status history. This action cannot be undone.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <p>
+                Are you sure you want to permanently delete{" "}
+                <span className="font-bold text-cocoa-950">
+                  {ordersPendingDelete.length} selected orders
+                </span>
+                ? All associated order items and status history will be removed. This action cannot be undone.
+              </p>
+              <div className="rounded-lg border border-parchment-border bg-parchment-muted/60 px-3 py-2 font-mono text-[11px] text-cocoa-800">
+                {ordersPendingDelete
+                  .slice(0, 5)
+                  .map((o) => `#${o.order_number}`)
+                  .join(", ")}
+                {ordersPendingDelete.length > 5 &&
+                  ` and ${ordersPendingDelete.length - 5} more`}
+              </div>
+            </div>
+          )
+        }
       />
     </div>
   );

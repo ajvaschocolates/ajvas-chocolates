@@ -5,6 +5,7 @@ import Link from "next/link";
 import { HomepageSection } from "@/types/cms";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
+import { HomeStagger, HomeStaggerItem } from "@/components/home/home-motion";
 
 export interface GiftingCtaSectionProps {
   section?: HomepageSection | null;
@@ -80,19 +81,26 @@ export function GiftingCtaSection({ section }: GiftingCtaSectionProps) {
       <div className="absolute inset-0 bg-gradient-to-b from-[#160c08]/80 via-[#160c08]/70 to-[#160c08]/85 pointer-events-none" />
 
       <Container className="relative z-10">
-        <div className="max-w-4xl mx-auto text-center flex flex-col items-center">
+        <HomeStagger
+          staggerDelay={0.09}
+          className="max-w-4xl mx-auto text-center flex flex-col items-center"
+        >
           {/* Main Title Heading with font-pally and drop shadow */}
-          <h2 className="font-pally text-3xl sm:text-4xl text-white mb-4 leading-tight [text-shadow:_0_2px_16px_rgba(0,0,0,0.9)]">
-            {renderFormattedTitle(rawTitle)}
-          </h2>
+          <HomeStaggerItem distance={16}>
+            <h2 className="font-pally text-3xl sm:text-4xl text-white mb-4 leading-tight [text-shadow:_0_2px_16px_rgba(0,0,0,0.9)]">
+              {renderFormattedTitle(rawTitle)}
+            </h2>
+          </HomeStaggerItem>
 
           {/* Subtitle */}
-          <p className="font-subtitle text-xs sm:text-xl text-[#ffffe3] max-w-xl mx-auto mb-9 font-normal leading-relaxed [text-shadow:_0_1px_8px_rgba(0,0,0,0.8)]">
-            {description}
-          </p>
+          <HomeStaggerItem distance={14}>
+            <p className="font-subtitle text-xs sm:text-xl text-[#ffffe3] max-w-xl mx-auto mb-9 font-normal leading-relaxed [text-shadow:_0_1px_8px_rgba(0,0,0,0.8)]">
+              {description}
+            </p>
+          </HomeStaggerItem>
 
           {/* Primary CTA Button */}
-          <div className="flex items-center justify-center w-full">
+          <HomeStaggerItem distance={12} className="flex items-center justify-center w-full">
             <Link href={primaryCtaLink} className="inline-flex justify-center w-auto">
               <Button
                 variant="primary"
@@ -102,8 +110,8 @@ export function GiftingCtaSection({ section }: GiftingCtaSectionProps) {
                 <span>{primaryCtaText}</span>
               </Button>
             </Link>
-          </div>
-        </div>
+          </HomeStaggerItem>
+        </HomeStagger>
       </Container>
     </section>
   );

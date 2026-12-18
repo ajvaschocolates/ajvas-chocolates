@@ -4,6 +4,7 @@ import { useState } from "react";
 import { HeroBanner } from "@/types/cms";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
+import { HomeStagger, HomeStaggerItem } from "@/components/home/home-motion";
 
 export interface HeroSectionProps {
   banner?: HeroBanner | null;
@@ -80,31 +81,42 @@ export function HeroSection({ banner, banners }: HeroSectionProps) {
 
       {/* Content: bottom center */}
       <Container className="relative z-10 pt-4 pb-8 sm:pt-10 sm:pb-14">
-        <div className="mx-auto max-w-3xl flex flex-col items-center text-center">
+        <HomeStagger
+          immediate
+          staggerDelay={0.1}
+          delayChildren={0.08}
+          className="mx-auto max-w-3xl flex flex-col items-center text-center"
+        >
           {rawTitle && (
-            <h1 className="font-heading whitespace-normal sm:whitespace-nowrap text-3xl font-bold sm:text-[clamp(1.5rem,6.5vw,3.75rem)] tracking-tight text-white leading-[1.1] mb-3 sm:mb-4 [text-shadow:_0_2px_16px_rgba(0,0,0,0.8)] ">
-              {renderFormattedTitle(rawTitle)}
-            </h1>
+            <HomeStaggerItem distance={16} duration={0.7}>
+              <h1 className="font-heading whitespace-normal sm:whitespace-nowrap text-3xl font-bold sm:text-[clamp(1.5rem,6.5vw,3.75rem)] tracking-tight text-white leading-[1.1] mb-3 sm:mb-4 [text-shadow:_0_2px_16px_rgba(0,0,0,0.8)] ">
+                {renderFormattedTitle(rawTitle)}
+              </h1>
+            </HomeStaggerItem>
           )}
 
           {description && (
-            <p className="font-subtitle text-xs sm:text-xl text-[#ffffe3] leading-relaxed mb-4 sm:mb-6 max-w-lg font-normal [text-shadow:_0_2px_10px_rgba(0,0,0,0.9)] line-clamp-2 sm:line-clamp-none">
-              {description}
-            </p>
+            <HomeStaggerItem distance={14} duration={0.65}>
+              <p className="font-subtitle text-xs sm:text-xl text-[#ffffe3] leading-relaxed mb-4 sm:mb-6 max-w-lg font-normal [text-shadow:_0_2px_10px_rgba(0,0,0,0.9)] line-clamp-2 sm:line-clamp-none">
+                {description}
+              </p>
+            </HomeStaggerItem>
           )}
 
           {ctaText && (
-            <a href={ctaLink || "/shop"}>
-              <Button
-                variant="primary"
-                size="lg"
-                className="!border-0 !rounded-full !h-auto bg-[#fb0b88] hover:bg-[#d90974] text-white !font-pally !text-xs sm:!text-sm uppercase tracking-wider font-semibold px-5 py-2.5 sm:px-6 sm:py-3 shadow-xl transition-colors duration-300"
-              >
-                {ctaText}
-              </Button>
-            </a>
+            <HomeStaggerItem distance={12} duration={0.6}>
+              <a href={ctaLink || "/shop"}>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  className="!border-0 !rounded-full !h-auto bg-[#fb0b88] hover:bg-[#d90974] text-white !font-pally !text-xs sm:!text-sm uppercase tracking-wider font-semibold px-5 py-2.5 sm:px-6 sm:py-3 shadow-xl transition-colors duration-300"
+                >
+                  {ctaText}
+                </Button>
+              </a>
+            </HomeStaggerItem>
           )}
-        </div>
+        </HomeStagger>
       </Container>
     </section>
   );
