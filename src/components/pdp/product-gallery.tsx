@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ProductImage } from "@/types/catalog";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { HOME_REVEAL_EASE } from "@/components/home/home-motion";
 
 interface ProductGalleryProps {
   images?: ProductImage[];
@@ -14,6 +16,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [touchEndX, setTouchEndX] = useState<number | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   const validImages = images && images.length > 0 ? images : [];
   const currentImage = validImages[selectedIndex] || validImages[0];
@@ -74,11 +77,18 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
         onTouchEnd={handleTouchEnd}
         className="relative mx-auto w-fit max-w-full bg-[#1f110c] rounded-sm border border-[#3d1c12] overflow-hidden shadow-2xl group select-none touch-pan-y flex items-center justify-center"
       >
-        <img
-          src={currentImage.image_url}
-          alt={currentImage.alt_text || `${productName} — AJVAS Chocolates`}
-          className="max-h-[640px] sm:max-h-[680px] w-auto max-w-full object-contain pointer-events-none block"
-        />
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.img
+            key={currentImage.id || currentImage.image_url}
+            src={currentImage.image_url}
+            alt={currentImage.alt_text || `${productName} — AJVAS Chocolates`}
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 1.01 }}
+            transition={{ duration: 0.24, ease: HOME_REVEAL_EASE }}
+            className="max-h-[640px] sm:max-h-[680px] w-auto max-w-full object-contain pointer-events-none block"
+          />
+        </AnimatePresence>
 
         {/* Floating Counter Badge */}
       
@@ -123,9 +133,9 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                 onClick={() => setSelectedIndex(idx)}
                 aria-label={`View product image ${idx + 1} of ${validImages.length}`}
                 aria-current={isSelected ? "true" : undefined}
-                className={`relative w-20 h-20 min-w-[44px] min-h-[44px] rounded-sm overflow-hidden border-2 transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c99d52] ${
+                className={`relative w-20 h-20 min-w-[44px] min-h-[44px] rounded-sm overflow-hidden border-2 transition-all duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c99d52] active:scale-95 ${
                   isSelected
-                    ? "border-[#c99d52] ring-2 ring-[#c99d52]/30 shadow-md"
+                    ? "border-[#c99d52] ring-2 ring-[#c99d52]/30 shadow-md scale-[1.03]"
                     : "border-[#3d1c12] opacity-60 hover:opacity-100 hover:border-[#a39085]"
                 }`}
               >

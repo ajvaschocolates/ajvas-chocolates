@@ -67,7 +67,7 @@ function ProductCard({
   };
 
   return (
-    <div className={`group flex flex-col bg-white rounded-sm overflow-hidden ${className}`}>
+    <div className={`group flex flex-col bg-white rounded-sm overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 ${className}`}>
       {/* Image */}
       <div className="relative aspect-square overflow-hidden">
         <Link href={`/products/${product.slug}`} className="block w-full h-full">
@@ -96,9 +96,9 @@ function ProductCard({
             setIsLiked(!isLiked);
           }}
           aria-label="Add to wishlist"
-          className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full flex items-center justify-center hover:scale-110 transition-transform shadow-sm"
+          className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full flex items-center justify-center hover:scale-110 active:scale-90 transition-transform shadow-sm"
         >
-          <Heart className={`w-4 h-4 ${isLiked ? "fill-[#fb0b88] text-[#fb0b88]" : "text-[#3a2a26]"}`} />
+          <Heart className={`w-4 h-4 transition-colors duration-200 ${isLiked ? "fill-[#fb0b88] text-[#fb0b88] ajvas-heart-pop" : "text-[#3a2a26]"}`} />
         </button>
 
         {/* Mobile: small cart icon at the bottom-right of the image */}
@@ -297,7 +297,7 @@ export function CuratedCollectionsSection({
             <Button
               variant="primary"
               size="lg"
-              className="gap-2 bg-[#fb0b88] hover:bg-[#d90974] text-white font-pally !text-sm uppercase tracking-wider  rounded-full px-7 sm:px-8 py-3 shadow-xl transition-all hover:scale-105 active:scale-95"
+              className="ajvas-btn-sheen gap-2 bg-[#fb0b88] hover:bg-[#d90974] text-white font-pally !text-sm uppercase tracking-wider  rounded-full px-7 sm:px-8 py-3 shadow-xl transition-all hover:scale-105 active:scale-95"
             >
               <span>View All Products</span>
             </Button>

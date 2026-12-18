@@ -3,7 +3,9 @@
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { ChevronDown, ArrowRight, Check } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Container } from "@/components/ui/container";
+import { HomeReveal, HOME_REVEAL_EASE } from "@/components/home/home-motion";
 import { BrandLogo } from "./brand-logo";
 import { getActiveCategories } from "@/lib/supabase/catalog";
 import { Category } from "@/types/catalog";
@@ -64,7 +66,7 @@ function SocialIcons() {
           key={s.label}
           href="#"
           aria-label={s.label}
-          className="w-8 h-8 rounded-full bg-[#180e0a] flex items-center justify-center hover:bg-[#fb0b88] hover:text-white transition-colors shadow-sm"
+          className="w-8 h-8 rounded-full bg-[#180e0a] flex items-center justify-center hover:bg-[#fb0b88] hover:text-white hover:-translate-y-0.5 hover:scale-105 active:scale-95 transition-all duration-200 shadow-sm"
         >
           <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
             <path d={s.path} />
@@ -98,7 +100,7 @@ export function Footer({ categories: propCategories }: FooterProps = {}) {
           setCategories(data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       isMounted = false;
@@ -169,142 +171,151 @@ export function Footer({ categories: propCategories }: FooterProps = {}) {
   return (
     <footer className="relative w-full bg-[#241610] pt-12 lg:pt-16 pb-10 text-[#faf4f0]">
       <Container>
-        {/* Mobile View */}
-        <div className="lg:hidden flex flex-col gap-6 pb-8">
-          {/* Brand Info */}
-          <div className="flex flex-col items-start gap-3">
-            <Link href="/" aria-label="AJVAS Chocolates Home">
-              <BrandLogo size="md" />
-            </Link>
-            <p className="font-sans text-xs text-[#d0c4b8]/80 max-w-sm leading-relaxed mt-1">
-              Chocolates crafted for life&apos;s sweetest celebrations. Delivered with love across India.
-            </p>
-            <SocialIcons />
-          </div>
+        <HomeReveal distance={16} duration={0.6}>
+          {/* Mobile View */}
+          <div className="lg:hidden flex flex-col gap-6 pb-8">
+            {/* Brand Info */}
+            <div className="flex flex-col items-start gap-3">
+              <Link href="/" aria-label="AJVAS Chocolates Home">
+                <BrandLogo size="md" />
+              </Link>
+              <p className="font-sans text-xs text-[#d0c4b8]/80 max-w-sm leading-relaxed mt-1">
+                Chocolates crafted for life&apos;s sweetest celebrations. Delivered with love across India.
+              </p>
+              <SocialIcons />
+            </div>
 
-          {/* Accordion Sections */}
-          <div className="flex flex-col pt-2">
-            {footerSections.map((sec) => {
-              const isOpen = Boolean(openSections[sec.key]);
-              const links = sec.key === "shop" ? shopLinks : sec.links;
-              return (
-                <div key={sec.key} className="py-3.5">
-                  <button
-                    type="button"
-                    onClick={() => toggleSection(sec.key)}
-                    className="w-full flex items-center justify-between font-pally text-base font-bold text-[#faf4f0] text-left"
-                  >
-                    <span>{sec.title}</span>
-                    <ChevronDown
-                      className={`w-4 h-4 text-[#d0c4b8]/70 transition-transform duration-200 ${
-                        isOpen ? "rotate-180 text-[#fb0b88]" : ""
-                      }`}
-                    />
-                  </button>
+            {/* Accordion Sections */}
+            <div className="flex flex-col pt-2">
+              {footerSections.map((sec) => {
+                const isOpen = Boolean(openSections[sec.key]);
+                const links = sec.key === "shop" ? shopLinks : sec.links;
+                return (
+                  <div key={sec.key} className="py-3.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleSection(sec.key)}
+                      className="w-full flex items-center justify-between font-pally text-base font-bold text-[#faf4f0] text-left"
+                    >
+                      <span>{sec.title}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-[#d0c4b8]/70 transition-transform duration-200 ${isOpen ? "rotate-180 text-[#fb0b88]" : ""
+                          }`}
+                      />
+                    </button>
 
-                  {isOpen && (
-                    <ul className="flex flex-col gap-2.5 pt-3 pb-1 text-xs text-[#d0c4b8]/80 font-sans font-normal">
-                      {links.map((link) => (
-                        <li key={link.label}>
-                          <a href={link.href} className="hover:text-amber-200 transition-colors block py-0.5">
-                            {link.label}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.ul
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.24, ease: HOME_REVEAL_EASE }}
+                          className="overflow-hidden flex flex-col gap-2.5 pt-3 pb-1 text-xs text-[#d0c4b8]/80 font-sans font-normal"
+                        >
+                          {links.map((link) => (
+                            <li key={link.label}>
+                              <a href={link.href} className="hover:text-amber-200 transition-colors block py-0.5">
+                                {link.label}
+                              </a>
+                            </li>
+                          ))}
+                        </motion.ul>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </div>
 
-          {/* Mobile Newsletter */}
-          <div className="pt-2 flex flex-col gap-2.5 max-w-md w-full">
-            <h3 className="font-pally text-base font-bold text-[#faf4f0]">Stay Sweet Updates</h3>
-            <p className="font-sans text-xs text-[#d0c4b8]/80">Get exclusive offers and new arrivals.</p>
-            <div className="mt-1">
-              {renderNewsletterForm()}
+            {/* Mobile Newsletter */}
+            <div className="pt-2 flex flex-col gap-2.5 max-w-md w-full">
+              <h3 className="font-pally text-base font-bold text-[#faf4f0]">Stay Sweet Updates</h3>
+              <p className="font-sans text-xs text-[#d0c4b8]/80">Get exclusive offers and new arrivals.</p>
+              <div className="mt-1">
+                {renderNewsletterForm()}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Desktop Footer View */}
-        <div className="hidden lg:grid lg:grid-cols-12 gap-8 xl:gap-12 pb-12">
-          {/* Col 1: Brand Info & Socials */}
-          <div className="lg:col-span-3 flex flex-col items-start gap-4">
-            <Link href="/" aria-label="AJVAS Chocolates Home">
-              <BrandLogo size="md" />
-            </Link>
-            <p className="font-sans text-xs text-[#d0c4b8]/80 leading-relaxed">
-              Chocolates crafted for life&apos;s sweetest celebrations. Delivered with love across India.
-            </p>
-            <SocialIcons />
-          </div>
+          {/* Desktop Footer View */}
+          <div className="hidden lg:grid lg:grid-cols-12 gap-8 xl:gap-12 pb-12">
+            {/* Col 1: Brand Info & Socials */}
+            <div className="lg:col-span-3 flex flex-col items-start gap-4">
+              <Link href="/" aria-label="AJVAS Chocolates Home">
+                <BrandLogo size="md" />
+              </Link>
+              <p className="font-sans text-xs text-[#d0c4b8]/80 leading-relaxed">
+                Chocolates crafted for life&apos;s sweetest celebrations. Delivered with love across India.
+              </p>
+              <SocialIcons />
+            </div>
 
-          {/* Col 2: Shop Links */}
-          <div className="lg:col-span-2 flex flex-col gap-3">
-            <h3 className="font-pally text-base font-bold text-[#faf4f0]">Shop</h3>
-            <ul className="flex flex-col gap-2.5 text-xs text-[#d0c4b8]/80 font-sans font-normal">
-              {shopLinks.map((link) => (
-                <li key={link.label}>
-                  <a href={link.href} className="hover:text-amber-200 transition-colors">
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+            {/* Col 2: Shop Links */}
+            <div className="lg:col-span-2 flex flex-col gap-3">
+              <h3 className="font-pally text-base font-bold text-[#faf4f0]">Shop</h3>
+              <ul className="flex flex-col gap-2.5 text-xs text-[#d0c4b8]/80 font-sans font-normal">
+                {shopLinks.map((link) => (
+                  <li key={link.label}>
+                    <a href={link.href} className="hover:text-amber-200 transition-colors">
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          {/* Col 3: Company Links */}
-          <div className="lg:col-span-2 flex flex-col gap-3">
-            <h3 className="font-pally text-base font-bold text-[#faf4f0]">Company</h3>
-            <ul className="flex flex-col gap-2.5 text-xs text-[#d0c4b8]/80 font-sans font-normal">
-              {footerSections[1].links.map((link) => (
-                <li key={link.label}>
-                  <a href={link.href} className="hover:text-amber-200 transition-colors">
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+            {/* Col 3: Company Links */}
+            <div className="lg:col-span-2 flex flex-col gap-3">
+              <h3 className="font-pally text-base font-bold text-[#faf4f0]">Company</h3>
+              <ul className="flex flex-col gap-2.5 text-xs text-[#d0c4b8]/80 font-sans font-normal">
+                {footerSections[1].links.map((link) => (
+                  <li key={link.label}>
+                    <a href={link.href} className="hover:text-amber-200 transition-colors">
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          {/* Col 4: Help Links */}
-          <div className="lg:col-span-2 flex flex-col gap-3">
-            <h3 className="font-pally text-base font-bold text-[#faf4f0]">Help</h3>
-            <ul className="flex flex-col gap-2.5 text-xs text-[#d0c4b8]/80 font-sans font-normal">
-              {footerSections[2].links.map((link) => (
-                <li key={link.label}>
-                  <a href={link.href} className="hover:text-amber-200 transition-colors">
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+            {/* Col 4: Help Links */}
+            <div className="lg:col-span-2 flex flex-col gap-3">
+              <h3 className="font-pally text-base font-bold text-[#faf4f0]">Help</h3>
+              <ul className="flex flex-col gap-2.5 text-xs text-[#d0c4b8]/80 font-sans font-normal">
+                {footerSections[2].links.map((link) => (
+                  <li key={link.label}>
+                    <a href={link.href} className="hover:text-amber-200 transition-colors">
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          {/* Col 5: Newsletter */}
-          <div className="lg:col-span-3 flex flex-col gap-3">
-            <h3 className="font-pally text-base font-bold text-[#faf4f0]">Stay Sweet Updates</h3>
-            <p className="font-sans text-xs text-[#d0c4b8]/80 leading-relaxed">
-              Get exclusive offers and new arrivals.
-            </p>
-            <div className="mt-1 w-full">
-              {renderNewsletterForm()}
+            {/* Col 5: Newsletter */}
+            <div className="lg:col-span-3 flex flex-col gap-3">
+              <h3 className="font-pally text-base font-bold text-[#faf4f0]">Stay Sweet Updates</h3>
+              <p className="font-sans text-xs text-[#d0c4b8]/80 leading-relaxed">
+                Get exclusive offers and new arrivals.
+              </p>
+              <div className="mt-1 w-full">
+                {renderNewsletterForm()}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#d0c4b8]/70 font-sans">
-          <p>© {new Date().getFullYear()} AJVAS Chocolates. All rights reserved.</p>
-          <div className="flex items-center gap-4">
-            <a href="/privacy-policy" className="hover:text-amber-200 transition-colors">Privacy Policy</a>
-            <span>|</span>
-            <a href="/terms-conditions" className="hover:text-amber-200 transition-colors">Terms &amp; Conditions</a>
+          {/* Bottom Bar */}
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#d0c4b8]/70 font-sans">
+            <p>© {new Date().getFullYear()} AJVAS Chocolates. All rights reserved.</p>
+            <div className="flex items-center gap-4">
+              <a href="/privacy-policy" className="hover:text-amber-200 transition-colors">Privacy Policy</a>
+              <span>|</span>
+              <a href="/terms-conditions" className="hover:text-amber-200 transition-colors">Terms &amp; Conditions</a>
+            </div>
           </div>
-        </div>
+        </HomeReveal>
       </Container>
     </footer>
   );
-}
+}
