@@ -58,12 +58,12 @@ export function HeroSection({ banner, banners }: HeroSectionProps) {
   return (
     // Height = 72vh on mobile (increased but not full), full device viewport height on desktop
     <section className="relative w-full h-[72vh] sm:h-[100dvh] min-h-[520px] sm:min-h-[100dvh] bg-black text-white overflow-hidden flex items-end justify-center">
-      {/* Full-bleed background image */}
+      {/* Full-bleed background image with subtle ambient slow zoom */}
       {showImage ? (
         <img
           src={imageUrl}
           alt={rawTitle || "AJVAS Hero Banner"}
-          className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700"
+          className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ajvas-hero-kenburns"
           loading="eager"
           onError={() => setImageError(true)}
         />
@@ -71,7 +71,7 @@ export function HeroSection({ banner, banners }: HeroSectionProps) {
         <img
           src="/bg-cover.png"
           alt="AJVAS Artisanal Confections"
-          className="absolute inset-0 w-full h-full object-cover object-center"
+          className="absolute inset-0 w-full h-full object-cover object-center ajvas-hero-kenburns"
           loading="eager"
         />
       )}
@@ -109,7 +109,7 @@ export function HeroSection({ banner, banners }: HeroSectionProps) {
                 <Button
                   variant="primary"
                   size="lg"
-                  className="!border-0 !rounded-full !h-auto bg-[#fb0b88] hover:bg-[#d90974] text-white !font-pally !text-xs sm:!text-sm uppercase tracking-wider font-semibold px-5 py-2.5 sm:px-6 sm:py-3 shadow-xl transition-colors duration-300"
+                  className="ajvas-btn-sheen !border-0 !rounded-full !h-auto bg-[#fb0b88] hover:bg-[#d90974] text-white !font-pally !text-xs sm:!text-sm uppercase tracking-wider font-semibold px-5 py-2.5 sm:px-6 sm:py-3 shadow-xl transition-all duration-300 hover:scale-[1.03] active:scale-[0.97]"
                 >
                   {ctaText}
                 </Button>

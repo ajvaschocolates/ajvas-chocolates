@@ -6,6 +6,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { ShoppingBag, Heart, Search, X, Menu, Plus, Minus, Trash2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BrandLogo } from "./brand-logo";
+import { ScrollProgressBar } from "@/components/ui/scroll-progress";
 import { useCart } from "@/context/cart-context";
 
 export interface SearchSuggestion {
@@ -45,7 +46,7 @@ const defaultSuggestions: SearchSuggestion[] = [
 ];
 
 const iconBtn =
-  "relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-white hover:text-[#fb0b88] transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fb0b88] shrink-0";
+  "relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-white hover:text-[#fb0b88] transition-all duration-200 hover:scale-105 active:scale-95 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fb0b88] shrink-0";
 
 export function Header({
   cartCount,
@@ -162,15 +163,27 @@ export function Header({
 
   const cartLabel = `Shopping bag, ${displayCartCount} items`;
 
-  const badge = (n: number) =>
-    n > 0 ? (
-      <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 text-[10px] font-bold text-white bg-[#fb0b88] rounded-full flex items-center justify-center">
-        {n}
-      </span>
-    ) : null;
+  const badge = (n: number) => (
+    <AnimatePresence mode="popLayout">
+      {n > 0 && (
+        <motion.span
+          key={n}
+          initial={{ scale: 0.5, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.5, opacity: 0 }}
+          transition={{ type: "spring", stiffness: 520, damping: 22 }}
+          className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 text-[10px] font-bold text-white bg-[#fb0b88] rounded-full flex items-center justify-center shadow-sm"
+        >
+          {n}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  );
 
   return (
     <header className="fixed top-0 left-0 w-full z-[100] text-white pointer-events-none">
+      {/* Ultra-thin GPU-composited reading progress indicator */}
+      <ScrollProgressBar />
 
       {/* Centered glass navbar pill */}
       <div

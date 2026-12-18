@@ -105,7 +105,7 @@ export function GiftingCtaSection({ section }: GiftingCtaSectionProps) {
               <Button
                 variant="primary"
                 size="lg"
-                className="w-auto gap-2.5 bg-[#fb0b88] hover:bg-[#d90974] text-white font-pally text-xs uppercase tracking-wider !text-sm rounded-full px-8 py-3 shadow-xl transition-all hover:scale-105 active:scale-95"
+                className="ajvas-btn-sheen w-auto gap-2.5 bg-[#fb0b88] hover:bg-[#d90974] text-white font-pally text-xs uppercase tracking-wider !text-sm rounded-full px-8 py-3 shadow-xl transition-all hover:scale-105 active:scale-95"
               >
                 <span>{primaryCtaText}</span>
               </Button>
