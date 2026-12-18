@@ -11,6 +11,7 @@ import { ProductPackageSpecs } from "./product-package-specs";
 import { ProductDeliveryEstimate } from "./product-delivery-estimate";
 
 import { RelatedProductsSection } from "./related-products-section";
+import { HomeReveal, HomeStagger, HomeStaggerItem } from "@/components/home/home-motion";
 import { slugifyCategoryName } from "@/lib/seo";
 import { GiftPurposeConfig } from "@/types/gift-purpose";
 
@@ -43,6 +44,7 @@ export function ProductDetailView({
         <Container>
           <div className="relative">
             {/* Breadcrumbs - hidden on mobile */}
+            <HomeReveal immediate distance={10} duration={0.45}>
             <nav aria-label="Breadcrumb" className="hidden sm:block mb-6 sm:mb-8">
               <ol className="flex flex-wrap items-center gap-1.5 sm:gap-2 font-sans text-[10px] uppercase tracking-[0.16em] text-[#d9b8ab]/70">
                 <li>
@@ -84,6 +86,7 @@ export function ProductDetailView({
                 </li>
               </ol>
             </nav>
+            </HomeReveal>
 
             {/* Two columns: image left (col-span-7), compact details right (col-span-5) */}
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
@@ -95,14 +98,21 @@ export function ProductDetailView({
               </div>
 
               {/* Right: Info, specs, quantity + buttons, delivery */}
-              <div className="flex flex-col gap-4 lg:col-span-5 lg:max-w-md">
-                <ProductInfo product={product} />
+              <HomeStagger
+                immediate
+                staggerDelay={0.07}
+                delayChildren={0.05}
+                className="flex flex-col gap-4 lg:col-span-5 lg:max-w-md"
+              >
+                <HomeStaggerItem distance={14} duration={0.5}>
+                  <ProductInfo product={product} />
+                </HomeStaggerItem>
 
                 {Boolean(
                   (product.length_cm && product.width_cm && product.height_cm) ||
                   (product.show_weight !== false && product.weight_grams && product.weight_grams > 0)
                 ) && (
-                  <div>
+                  <HomeStaggerItem distance={12} duration={0.5}>
                     <h2 className={sectionLabel}>Product Specifications</h2>
                     <ProductPackageSpecs
                       weightGrams={product.weight_grams}
@@ -111,18 +121,21 @@ export function ProductDetailView({
                       widthCm={product.width_cm}
                       heightCm={product.height_cm}
                     />
-                  </div>
+                  </HomeStaggerItem>
                 )}
-                  <div>
+                <HomeStaggerItem distance={12} duration={0.5}>
                   <h2 className={sectionLabel}>Delivery</h2>
                   <ProductDeliveryEstimate />
-                </div>
-                <ProductActions
-                  product={product}
-                  giftPurposeConfig={giftPurposeConfig}
-                />
+                </HomeStaggerItem>
+                <HomeStaggerItem distance={12} duration={0.5}>
+                  <ProductActions
+                    product={product}
+                    giftPurposeConfig={giftPurposeConfig}
+                  />
+                </HomeStaggerItem>
 
                 {/* Helpful Internal Information & Navigation Links */}
+                <HomeStaggerItem distance={10} duration={0.45}>
                 <div className="pt-4 border-t border-[#3d1c12]/70 flex flex-col gap-2.5 font-sans text-xs text-[#d0c4b8]/80">
                   {product.category && (
                     <Link
@@ -156,7 +169,8 @@ export function ProductDetailView({
                     </Link>
                   </div>
                 </div>
-              </div>
+                </HomeStaggerItem>
+              </HomeStagger>
             </div>
           </div>
         </Container>

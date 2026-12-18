@@ -11,10 +11,12 @@ import {
   ShoppingBag,
   SlidersHorizontal
 } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Product, Category } from "@/types/catalog";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/ui/product-card";
+import { HomeReveal, HOME_REVEAL_EASE } from "@/components/home/home-motion";
 
 export interface ShopCollectionsClientProps {
   initialCategories: Category[];
@@ -56,6 +58,7 @@ export function ShopCollectionsClient({
   const [priceRange, setPriceRange] = useState<string>("all");
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<string>("featured");
+  const prefersReducedMotion = useReducedMotion();
 
   // Mobile Bottom Sheet Filter State
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
@@ -244,7 +247,7 @@ export function ShopCollectionsClient({
           <section className="w-full pt-20 sm:pt-24 lg:pt-28 pb-1">
             <Container>
               {/* Editorial Shop Header / Intro */}
-              <div className="mb-6 sm:mb-8 text-left max-w-3xl">
+              <HomeReveal immediate distance={14} duration={0.55} className="mb-6 sm:mb-8 text-left max-w-3xl">
                 <span className="font-sans text-xs uppercase tracking-widest font-semibold text-[#fb0b88] block mb-2">
                   Artisanal Confections & Gifting
                 </span>
@@ -254,7 +257,7 @@ export function ShopCollectionsClient({
                 <p className="font-sans text-xs sm:text-sm text-[#d0c4b8]/85 leading-relaxed">
                   Discover hand-curated chocolate gift hampers, keepsake presentation boxes, and artisanal confections crafted with precision. Perfect for celebrations, milestone moments, and thoughtful gifting across India.
                 </p>
-              </div>
+              </HomeReveal>
 
               <div className="flex flex-wrap items-center justify-between gap-y-3 gap-x-4 py-1.5">
 
@@ -265,13 +268,25 @@ export function ShopCollectionsClient({
                   <button
                     type="button"
                     onClick={() => handleCategorySelect("all")}
-                    className={`min-h-[36px] px-3.5 py-1.5 rounded-sm font-sans text-[11px] uppercase tracking-wider font-bold transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fb0b88] ${
+                    className={`relative min-h-[36px] px-3.5 py-1.5 rounded-sm font-sans text-[11px] uppercase tracking-wider font-bold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fb0b88] ${
                       selectedCategory === "all"
-                        ? "bg-[#fb0b88] text-white shadow-sm"
+                        ? "text-white"
                         : "bg-[#1b0e0a] hover:bg-[#2d1810] text-[#faf4f0]"
                     }`}
                   >
-                    All Confections
+                    {selectedCategory === "all" && (
+                      <motion.span
+                        layoutId="shop-active-category-pill"
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 420, damping: 32 }
+                        }
+                        className="absolute inset-0 rounded-sm bg-[#fb0b88] shadow-sm"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">All Confections</span>
                   </button>
 
                   {initialCategories.map((cat) => (
@@ -279,13 +294,25 @@ export function ShopCollectionsClient({
                       key={cat.id}
                       type="button"
                       onClick={() => handleCategorySelect(cat.id)}
-                      className={`min-h-[36px] px-3.5 py-1.5 rounded-sm font-sans text-[11px] uppercase tracking-wider font-bold transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fb0b88] ${
+                      className={`relative min-h-[36px] px-3.5 py-1.5 rounded-sm font-sans text-[11px] uppercase tracking-wider font-bold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fb0b88] ${
                         selectedCategory === cat.id
-                          ? "bg-[#fb0b88] text-white shadow-sm"
+                          ? "text-white"
                           : "bg-[#1b0e0a] hover:bg-[#2d1810] text-[#faf4f0]"
                       }`}
                     >
-                      {cat.name}
+                      {selectedCategory === cat.id && (
+                        <motion.span
+                          layoutId="shop-active-category-pill"
+                          transition={
+                            prefersReducedMotion
+                              ? { duration: 0 }
+                              : { type: "spring", stiffness: 420, damping: 32 }
+                          }
+                          className="absolute inset-0 rounded-sm bg-[#fb0b88] shadow-sm"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">{cat.name}</span>
                     </button>
                   ))}
                 </nav>
@@ -397,14 +424,28 @@ export function ShopCollectionsClient({
                   </Button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5">
-                  {filteredProducts.map((product) => (
-                    <ProductCard
+                <motion.div
+                  key={`${selectedCategory}-${priceRange}-${inStockOnly}-${sortBy}`}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.32, ease: HOME_REVEAL_EASE }}
+                  className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5"
+                >
+                  {filteredProducts.map((product, idx) => (
+                    <motion.div
                       key={product.id}
-                      product={product}
-                    />
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: -12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.38,
+                        delay: prefersReducedMotion ? 0 : Math.min(idx * 0.035, 0.28),
+                        ease: HOME_REVEAL_EASE,
+                      }}
+                    >
+                      <ProductCard product={product} />
+                    </motion.div>
                   ))}
-                </div>
+                </motion.div>
               )}
             </Container>
           </section>

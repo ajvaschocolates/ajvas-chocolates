@@ -61,7 +61,7 @@ export function GiftingExperienceSection({
         >
           {/* Card 1: Truffles (Image on Left, Text on Right) */}
           <HomeStaggerItem distance={18}>
-          <div className="group relative overflow-hidden rounded-sm bg-[#e5e0d8] shadow-md transition-all duration-300 hover:shadow-xl min-h-[220px] sm:min-h-[250px] lg:min-h-[270px] flex items-center">
+          <div className="group relative overflow-hidden rounded-sm bg-[#e5e0d8] shadow-md transition-all duration-300 hover:shadow-xl hover:-translate-y-1 min-h-[220px] sm:min-h-[250px] lg:min-h-[270px] flex items-center">
             {/* Left Image Area */}
             <div className="absolute inset-y-0 left-0 w-1/2 sm:w-[46%] overflow-hidden">
               <img
@@ -99,7 +99,7 @@ export function GiftingExperienceSection({
 
           {/* Card 2: Choco Bites (Text on Left, Image on Right) */}
           <HomeStaggerItem distance={18}>
-          <div className="group relative overflow-hidden rounded-sm bg-[#e5e0d8] shadow-md transition-all duration-300 hover:shadow-xl min-h-[220px] sm:min-h-[250px] lg:min-h-[270px] flex items-center">
+          <div className="group relative overflow-hidden rounded-sm bg-[#e5e0d8] shadow-md transition-all duration-300 hover:shadow-xl hover:-translate-y-1 min-h-[220px] sm:min-h-[250px] lg:min-h-[270px] flex items-center">
             {/* Left Text Area */}
             <div className="relative z-10 w-full pr-[46%] sm:pr-[44%] pl-4 sm:pl-6 lg:pl-8 py-6 sm:py-8 flex flex-col justify-center">
               <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-extrabold tracking-[0.05em] sm:tracking-[0.08em] text-[#1a120e] uppercase mb-1.5 sm:mb-2 whitespace-nowrap">

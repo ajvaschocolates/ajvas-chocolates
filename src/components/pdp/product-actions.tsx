@@ -168,7 +168,7 @@ export function ProductActions({ product, giftPurposeConfig }: ProductActionsPro
           size="sm"
           disabled={isOutOfStock}
           onClick={handleAddToBag}
-          className="flex-1 min-h-[40px] py-2 text-[11px] font-bold uppercase tracking-wider shadow-md bg-[#fb0b88] text-white hover:bg-[#d90974] active:bg-[#b0075e] rounded-sm flex items-center justify-center gap-2 border-none"
+          className="ajvas-btn-sheen flex-1 min-h-[40px] py-2 text-[11px] font-bold uppercase tracking-wider shadow-md bg-[#fb0b88] text-white hover:bg-[#d90974] active:bg-[#b0075e] active:scale-[0.98] transition-all rounded-sm flex items-center justify-center gap-2 border-none"
         >
           {/* <ShoppingBag className="w-3.5 h-3.5" /> */}
           <span>{isOutOfStock ? "Sold Out" : "Add to Bag"}</span>
@@ -181,7 +181,7 @@ export function ProductActions({ product, giftPurposeConfig }: ProductActionsPro
           size="sm"
           disabled={isOutOfStock}
           onClick={handleBuyNow}
-          className="flex-1 min-h-[40px] py-2 text-[11px] font-bold uppercase tracking-wider bg-[#1b0e0a] border border-[#c99d52] text-[#c99d52] hover:bg-[#c99d52] hover:text-[#120805] rounded-sm flex items-center justify-center gap-2 transition-all"
+          className="flex-1 min-h-[40px] py-2 text-[11px] font-bold uppercase tracking-wider bg-[#1b0e0a] border border-[#c99d52] text-[#c99d52] hover:bg-[#c99d52] hover:text-[#120805] active:scale-[0.98] rounded-sm flex items-center justify-center gap-2 transition-all"
         >
           {/* <Zap className="w-3.5 h-3.5 text-[#c99d52] group-hover:text-white" /> */}
           <span>{isOutOfStock ? "Unavailable" : "Buy Now"}</span>

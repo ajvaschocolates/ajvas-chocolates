@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Heart, ShoppingCart } from "lucide-react";
+import { Heart, ShoppingCart, Check } from "lucide-react";
 import { Product } from "@/types/catalog";
 import { useCart } from "@/context/cart-context";
 import { formatINR } from "@/lib/utils";
@@ -70,7 +70,7 @@ export function ProductCard({
   };
 
   return (
-    <div className="group flex flex-col justify-between bg-white rounded-sm overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 relative">
+    <div className="group flex flex-col justify-between bg-white rounded-sm overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 relative">
       {/* Top Image Box */}
       <div className="relative w-full aspect-square bg-white overflow-hidden">
         <Link href={`/products/${product.slug}`} className="block w-full h-full">
@@ -106,11 +106,11 @@ export function ProductCard({
             setIsLiked(!isLiked);
           }}
           aria-label="Add to wishlist"
-          className="absolute top-2 right-2 z-20 w-7 h-7 rounded-sm flex items-center justify-center text-[#fb0b88] hover:scale-110 transition-transform"
+          className="absolute top-2 right-2 z-20 w-7 h-7 rounded-sm flex items-center justify-center text-[#fb0b88] hover:scale-110 active:scale-90 transition-transform"
         >
           <Heart
-            className={`w-3.5 h-3.5 ${
-              isLiked ? "fill-[#fb0b88] text-[#fb0b88]" : "text-white/80"
+            className={`w-3.5 h-3.5 transition-colors duration-200 ${
+              isLiked ? "fill-[#fb0b88] text-[#fb0b88] ajvas-heart-pop" : "text-white/80"
             }`}
           />
         </button>
@@ -145,15 +145,15 @@ export function ProductCard({
           type="button"
           disabled={isOutOfStock}
           onClick={handleAddClick}
-          className={`w-full flex items-center justify-center gap-1.5 font-sans text-[11px] uppercase tracking-wider font-bold py-2 px-2.5 rounded-sm transition-all duration-200 shadow-md ${
+          className={`w-full flex items-center justify-center gap-1.5 font-sans text-[11px] uppercase tracking-wider font-bold py-2 px-2.5 rounded-sm transition-all duration-200 shadow-md active:scale-[0.98] ${
             isOutOfStock
               ? "bg-stone-800 text-stone-500 cursor-not-allowed"
               : isAdded
               ? "bg-emerald-600 text-white"
-              : "bg-[#fb0b88] hover:bg-[#d90974] active:bg-[#b0075e] text-white"
+              : "ajvas-btn-sheen bg-[#fb0b88] hover:bg-[#d90974] active:bg-[#b0075e] text-white"
           }`}
         >
-          <ShoppingCart className="w-3 h-3" />
+          {isAdded ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <ShoppingCart className="w-3 h-3" />}
           <span>{isOutOfStock ? "SOLD OUT" : isAdded ? "ADDED!" : "ADD TO CART"}</span>
         </button>
       </div>

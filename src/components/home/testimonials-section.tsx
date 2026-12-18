@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Container } from "@/components/ui/container";
-import { HomeStagger, HomeStaggerItem } from "@/components/home/home-motion";
+import { HomeStagger, HomeStaggerItem, HOME_REVEAL_EASE } from "@/components/home/home-motion";
 import { HomepageSection, TestimonialItem, TestimonialsSectionData } from "@/types/cms";
 import {
   DEFAULT_LEFT_IMAGE,
@@ -34,6 +35,7 @@ export function TestimonialsSection({ section }: TestimonialsSectionProps) {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   // Auto-cycle through reviews every 6 seconds
   useEffect(() => {
@@ -73,45 +75,56 @@ export function TestimonialsSection({ section }: TestimonialsSectionProps) {
 
           {/* Center Testimonial Card */}
           <HomeStaggerItem distance={18} className="w-full">
-          <div className="relative rounded-sm bg-[#1e1b19] p-4 sm:p-5 lg:p-6 flex flex-col justify-between items-center text-center shadow-xl h-auto min-h-[250px] sm:min-h-[270px] lg:h-[290px] border border-white/5 w-full">
-            {/* Top: Customer Avatar with Terracotta Ring */}
-            <div className="pt-1">
-              <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-[#d97746] shadow-md mx-auto shrink-0 bg-[#2b1810]">
-                {activeReview.avatar_url ? (
-                  <img
-                    src={activeReview.avatar_url}
-                    alt={activeReview.author}
-                    className="w-full h-full object-cover transition-opacity duration-100"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center font-serif text-lg font-bold text-amber-200">
-                    {activeReview.author.charAt(0)}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Middle: Quotation Mark & Review Quote */}
-            <div className="my-auto py-2 px-2 sm:px-3 max-w-sm sm:max-w-md flex items-start gap-2.5 sm:gap-3 text-left">
-              <span className="font-serif text-2xl sm:text-3xl text-[#d97746] leading-none select-none shrink-0 font-bold">
-                “
-              </span>
-              <div className="flex-1">
-                <p className="font-sans text-xs sm:text-[13px] text-[#e8ded6] leading-relaxed transition-opacity duration-100 line-clamp-3">
-                  {activeReview.quote}
-                </p>
-                {(activeReview.author || activeReview.location) && (
-                  <p className="mt-2 font-serif text-[11px] font-semibold text-amber-200/90 tracking-wide">
-                    — {activeReview.author}
-                    {activeReview.location && (
-                      <span className="text-white/60 font-sans font-normal text-[10px] ml-1.5">
-                        ({activeReview.location})
-                      </span>
+          <div className="relative rounded-sm bg-[#1e1b19] p-4 sm:p-5 lg:p-6 flex flex-col justify-between items-center text-center shadow-xl h-auto min-h-[250px] sm:min-h-[270px] lg:h-[290px] border border-white/5 w-full overflow-hidden">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={currentIndex}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0, y: 8 }}
+                transition={{ duration: 0.35, ease: HOME_REVEAL_EASE }}
+                className="flex flex-col items-center justify-between flex-1 w-full"
+              >
+                {/* Top: Customer Avatar with Terracotta Ring */}
+                <div className="pt-1">
+                  <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-[#d97746] shadow-md mx-auto shrink-0 bg-[#2b1810]">
+                    {activeReview.avatar_url ? (
+                      <img
+                        src={activeReview.avatar_url}
+                        alt={activeReview.author}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center font-serif text-lg font-bold text-amber-200">
+                        {activeReview.author.charAt(0)}
+                      </div>
                     )}
-                  </p>
-                )}
-              </div>
-            </div>
+                  </div>
+                </div>
+
+                {/* Middle: Quotation Mark & Review Quote */}
+                <div className="my-auto py-2 px-2 sm:px-3 max-w-sm sm:max-w-md flex items-start gap-2.5 sm:gap-3 text-left">
+                  <span className="font-serif text-2xl sm:text-3xl text-[#d97746] leading-none select-none shrink-0 font-bold">
+                    “
+                  </span>
+                  <div className="flex-1">
+                    <p className="font-sans text-xs sm:text-[13px] text-[#e8ded6] leading-relaxed line-clamp-3">
+                      {activeReview.quote}
+                    </p>
+                    {(activeReview.author || activeReview.location) && (
+                      <p className="mt-2 font-serif text-[11px] font-semibold text-amber-200/90 tracking-wide">
+                        — {activeReview.author}
+                        {activeReview.location && (
+                          <span className="text-white/60 font-sans font-normal text-[10px] ml-1.5">
+                            ({activeReview.location})
+                          </span>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
 
             {/* Bottom: Dash / Pill Carousel Indicators */}
             <div className="flex items-center justify-center gap-1.5 pb-1">
@@ -121,7 +134,7 @@ export function TestimonialsSection({ section }: TestimonialsSectionProps) {
                   type="button"
                   onClick={() => setCurrentIndex(idx)}
                   aria-label={`Go to review ${idx + 1}`}
-                  className={`h-1 transition-all duration-100 rounded-full ${idx === currentIndex
+                  className={`h-1 transition-all duration-300 rounded-full cursor-pointer ${idx === currentIndex
                     ? "w-6 sm:w-7 bg-[#d97746]"
                     : "w-3.5 sm:w-4 bg-white/30 hover:bg-white/60"
                     }`}
