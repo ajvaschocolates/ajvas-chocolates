@@ -2,11 +2,14 @@
 
 import {
   calculateStateShippingServer,
+  getProductUnitShippingCharge,
+  resolveShippingZone,
   StateShippingItemInput,
   resolvePincode,
   getCouriersForPincode,
   calculateShippingRateServer,
 } from "@/lib/supabase/shipping";
+import { INDIA_STATES_DISTRICTS } from "@/data/india-states-districts";
 import { lookupPincode, PincodeLookupResult } from "@/lib/supabase/pincode";
 import { AvailableCourier, PincodeResolution, ShippingCalculationResult } from "@/types/checkout";
 
@@ -100,93 +103,287 @@ export interface CreateRazorpayOrderInput {
   giftPurposeDescription?: string;
 }
 
+const SAFE_RZP_ID_RE = /^[a-zA-Z0-9_]+$/;
+
+function verifyRazorpayPaymentSignature(
+  razorpayOrderId: string,
+  razorpayPaymentId: string,
+  receivedSignature: string,
+  keySecret: string
+): boolean {
+  if (
+    !razorpayOrderId ||
+    !razorpayPaymentId ||
+    !receivedSignature ||
+    !keySecret ||
+    !/^[0-9a-f]+$/i.test(receivedSignature)
+  ) {
+    return false;
+  }
+
+  const expectedHex = crypto
+    .createHmac("sha256", keySecret)
+    .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+    .digest("hex");
+
+  const expectedBuf = Buffer.from(expectedHex, "hex");
+  const receivedBuf = Buffer.from(receivedSignature, "hex");
+
+  if (expectedBuf.length !== receivedBuf.length) {
+    return false;
+  }
+
+  return crypto.timingSafeEqual(expectedBuf, receivedBuf);
+}
+
+interface ResolvedOrderItemPricing {
+  productId: string;
+  name: string;
+  slug: string | null;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  weightGrams: number;
+  customization: string | null;
+}
+
+interface AuthoritativeOrderTotalsSuccess {
+  ok: true;
+  subtotal: number;
+  shippingAmount: number;
+  giftPurposeFee: number;
+  normalizedGiftPurpose: string | null;
+  normalizedGiftDescription: string | null;
+  totalAmount: number;
+  totalWeightGrams: number;
+  resolvedItems: ResolvedOrderItemPricing[];
+}
+
+interface AuthoritativeOrderTotalsFailure {
+  ok: false;
+  error: string;
+}
+
+async function calculateAuthoritativeOrderTotals(params: {
+  items: CartItem[];
+  stateName: string;
+  giftPurpose?: string;
+  customGiftPurposeDescription?: string;
+  enforceAvailability: boolean;
+}): Promise<AuthoritativeOrderTotalsSuccess | AuthoritativeOrderTotalsFailure> {
+  const {
+    items,
+    stateName,
+    giftPurpose,
+    customGiftPurposeDescription,
+    enforceAvailability,
+  } = params;
+
+  if (!items || !Array.isArray(items) || items.length === 0) {
+    return { ok: false, error: "Your order must contain at least one item." };
+  }
+
+  const cleanState = stateName?.trim() || "";
+  const validStateEntry = INDIA_STATES_DISTRICTS.find(
+    (s) => s.state.toLowerCase() === cleanState.toLowerCase()
+  );
+  if (!validStateEntry) {
+    return { ok: false, error: "Please select a valid Indian State or Union Territory." };
+  }
+
+  // Validate gift purpose & custom fee server-side
+  const giftConfig = await getGiftPurposeConfig();
+  const giftValidation = validateGiftPurposeSelection(
+    giftPurpose,
+    giftConfig,
+    customGiftPurposeDescription
+  );
+  if (!giftValidation.isValid) {
+    return { ok: false, error: giftValidation.error || "Invalid gift purpose selection." };
+  }
+  const giftPurposeFee = giftValidation.fee;
+
+  // Validate quantities and collect unique product IDs
+  const aggregatedQty = new Map<string, number>();
+  for (const item of items) {
+    if (!item.productId || typeof item.productId !== "string") {
+      return { ok: false, error: "Invalid product identifier in cart." };
+    }
+    const qty = item.quantity;
+    if (typeof qty !== "number" || !Number.isInteger(qty) || qty <= 0 || qty > 99) {
+      return { ok: false, error: "Invalid product quantity requested." };
+    }
+    const combined = (aggregatedQty.get(item.productId) || 0) + qty;
+    if (combined > 99) {
+      return { ok: false, error: "Combined item quantity exceeds maximum limit of 99." };
+    }
+    aggregatedQty.set(item.productId, combined);
+  }
+
+  const uniqueProductIds = Array.from(aggregatedQty.keys());
+  const supabase = createServiceRoleClient();
+  const { data: dbProducts, error: dbErr } = await supabase
+    .from("products")
+    .select(
+      "id, name, slug, price, discount_type, discount_value, status, availability, weight_grams, shipping_kerala, shipping_tn_kar, shipping_other"
+    )
+    .in("id", uniqueProductIds);
+
+  if (dbErr || !dbProducts) {
+    return { ok: false, error: "Failed to verify product pricing from catalog." };
+  }
+
+  const productMap = new Map(dbProducts.map((p) => [p.id, p]));
+  const zone = resolveShippingZone(validStateEntry.state);
+
+  let subtotal = 0;
+  let shippingAmount = 0;
+  let totalWeightGrams = 0;
+  const resolvedItems: ResolvedOrderItemPricing[] = [];
+
+  for (const item of items) {
+    const dbProduct = productMap.get(item.productId);
+    if (!dbProduct) {
+      return {
+        ok: false,
+        error: "One or more items in your cart could not be verified in the product catalog.",
+      };
+    }
+
+    if (enforceAvailability) {
+      if (dbProduct.status !== "active") {
+        return {
+          ok: false,
+          error: `Product "${dbProduct.name}" is currently unavailable for purchase.`,
+        };
+      }
+      if (dbProduct.availability === "out_of_stock") {
+        return {
+          ok: false,
+          error: `Product "${dbProduct.name}" is currently out of stock.`,
+        };
+      }
+    }
+
+    let unitPrice = Number(dbProduct.price);
+    if (dbProduct.discount_type === "percentage" && Number(dbProduct.discount_value) > 0) {
+      unitPrice = Math.max(0, Math.round(unitPrice * (1 - Number(dbProduct.discount_value) / 100)));
+    } else if (dbProduct.discount_type === "fixed" && Number(dbProduct.discount_value) > 0) {
+      unitPrice = Math.max(0, unitPrice - Number(dbProduct.discount_value));
+    }
+
+    const rateValidation = getProductUnitShippingCharge(dbProduct, zone);
+    if (!rateValidation.valid) {
+      return {
+        ok: false,
+        error: `Unable to calculate shipping for "${dbProduct.name}": ${rateValidation.error}`,
+      };
+    }
+
+    const quantity = item.quantity;
+    const lineTotal = unitPrice * quantity;
+    const weightGrams = Number(dbProduct.weight_grams) || item.weightGrams || 500;
+
+    subtotal += lineTotal;
+    shippingAmount += rateValidation.charge * quantity;
+    totalWeightGrams += weightGrams * quantity;
+
+    resolvedItems.push({
+      productId: dbProduct.id,
+      name: dbProduct.name || item.name,
+      slug: dbProduct.slug || item.slug || null,
+      quantity,
+      unitPrice,
+      lineTotal,
+      weightGrams,
+      customization: item.customization ? item.customization.trim().slice(0, 500) : null,
+    });
+  }
+
+  const totalAmount = subtotal + shippingAmount + giftPurposeFee;
+  if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+    return { ok: false, error: "Invalid calculated order total." };
+  }
+
+  return {
+    ok: true,
+    subtotal,
+    shippingAmount,
+    giftPurposeFee,
+    normalizedGiftPurpose: giftValidation.normalizedPurpose,
+    normalizedGiftDescription: giftValidation.normalizedDescription || null,
+    totalAmount,
+    totalWeightGrams,
+    resolvedItems,
+  };
+}
+
 /**
- * Server Action: Creates a Razorpay Order with server-side validated amount and customer notes.
+ * Server Action: Creates a Razorpay Order with server-side validated product prices,
+ * regional shipping, gift purpose fee, and customer notes.
  */
 export async function createRazorpayOrderAction(
   input: number | CreateRazorpayOrderInput
 ): Promise<CreateRazorpayOrderResult> {
   try {
-    const rawAmount = typeof input === "number" ? input : input.amount ?? 0;
     const items = typeof input === "object" ? input.items : undefined;
-    const shipping = typeof input === "object" ? (input.shippingAmount ?? 0) : 0;
     const customer = typeof input === "object" ? input.customerData : undefined;
 
-    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim();
     if (!keyId) {
       return { success: false, error: "Razorpay Key ID is not configured on server." };
     }
 
-    let verifiedAmount = rawAmount;
+    if (!items || items.length === 0) {
+      return { success: false, error: "Cannot create payment order without checkout items." };
+    }
 
-    // Server-Side Price & Gift Purpose Recalculation (Fraud & Tamper Prevention)
+    if (!customer?.state?.trim()) {
+      return { success: false, error: "Delivery state is required before starting payment." };
+    }
+
     const rawGiftPurpose = typeof input === "object" ? input.giftPurpose : undefined;
-    const rawGiftDesc = typeof input === "object" ? (input.customGiftPurposeDescription ?? input.giftPurposeDescription) : undefined;
-    const giftConfig = await getGiftPurposeConfig();
-    const giftValidation = validateGiftPurposeSelection(rawGiftPurpose, giftConfig, rawGiftDesc);
-    if (!giftValidation.isValid) {
-      return { success: false, error: giftValidation.error || "Invalid gift purpose selection." };
-    }
-    const authoritativeCustomFee = giftValidation.fee;
+    const rawGiftDesc =
+      typeof input === "object"
+        ? (input.customGiftPurposeDescription ?? input.giftPurposeDescription)
+        : undefined;
 
-    if (items && items.length > 0) {
-      const productIds = items.map((i) => i.productId).filter(Boolean);
-      if (productIds.length > 0) {
-        const supabase = createServiceRoleClient();
-        const { data: dbProducts } = await supabase
-          .from("products")
-          .select("id, price, discount_type, discount_value")
-          .in("id", productIds);
+    const totals = await calculateAuthoritativeOrderTotals({
+      items,
+      stateName: customer.state,
+      giftPurpose: rawGiftPurpose,
+      customGiftPurposeDescription: rawGiftDesc,
+      enforceAvailability: true,
+    });
 
-        if (dbProducts && dbProducts.length > 0) {
-          const productMap = new Map(dbProducts.map((p) => [p.id, p]));
-          let calculatedSubtotal = 0;
-
-          for (const item of items) {
-            const dbProduct = productMap.get(item.productId);
-            if (dbProduct) {
-              let price = Number(dbProduct.price);
-              if (dbProduct.discount_type === "percentage" && dbProduct.discount_value > 0) {
-                price = Math.max(0, Math.round(price * (1 - dbProduct.discount_value / 100)));
-              } else if (dbProduct.discount_type === "fixed" && dbProduct.discount_value > 0) {
-                price = Math.max(0, price - Number(dbProduct.discount_value));
-              }
-              calculatedSubtotal += price * (item.quantity || 1);
-            } else {
-              calculatedSubtotal += (item.discountedUnitPrice ?? item.unitPrice ?? 0) * (item.quantity || 1);
-            }
-          }
-
-          // Authoritative order total: subtotal + shipping + custom fee (applied strictly ONCE per order)
-          verifiedAmount = calculatedSubtotal + shipping + authoritativeCustomFee;
-        }
-      }
-    } else if (typeof input === "object" && input.amount) {
-      // Direct buy / amount input with fee
-      verifiedAmount = rawAmount;
-    }
-
-    if (!verifiedAmount || verifiedAmount <= 0) {
-      return { success: false, error: "Invalid payment amount." };
+    if (!totals.ok) {
+      return { success: false, error: totals.error };
     }
 
     const razorpay = createRazorpayServerClient();
-    const amountInPaise = Math.round(verifiedAmount * 100);
+    const amountInPaise = Math.round(totals.totalAmount * 100);
+
+    const addressSummary = [customer.addressLine1?.trim(), customer.addressLine2?.trim()]
+      .filter(Boolean)
+      .join(", ")
+      .slice(0, 200);
 
     const order = await razorpay.orders.create({
       amount: amountInPaise,
       currency: "INR",
       receipt: `rcpt_${Date.now()}`,
       notes: {
-        customer_name: customer?.fullName?.slice(0, 40) || "",
-        customer_phone: customer?.phone?.slice(0, 15) || "",
-        customer_email: customer?.email?.slice(0, 50) || "",
-        shipping_city: customer?.city?.slice(0, 30) || "",
-        shipping_state: customer?.state?.slice(0, 30) || "",
-        shipping_pincode: customer?.pincode?.slice(0, 10) || "",
-        items_count: String(items?.length || 0),
-        gift_purpose: giftValidation.normalizedPurpose?.slice(0, 40) || "None",
-        custom_fee: String(authoritativeCustomFee),
+        customer_name: customer.fullName?.trim().slice(0, 40) || "",
+        customer_phone: customer.phone?.trim().slice(0, 15) || "",
+        customer_email: customer.email?.trim().slice(0, 50) || "",
+        shipping_address: addressSummary,
+        shipping_city: customer.city?.trim().slice(0, 30) || "",
+        shipping_district: customer.district?.trim().slice(0, 30) || "",
+        shipping_state: customer.state.trim().slice(0, 30),
+        shipping_pincode: customer.pincode?.trim().slice(0, 10) || "",
+        items_count: String(items.length),
+        gift_purpose: totals.normalizedGiftPurpose?.slice(0, 40) || "None",
+        custom_fee: String(totals.giftPurposeFee),
       },
     });
 
@@ -207,25 +404,54 @@ export async function createRazorpayOrderAction(
 }
 
 /**
- * Server Action: Verifies Razorpay payment signature, checks status via Razorpay API,
- * prevents duplicate orders, and creates the order record in database.
+ * Server Action: Verifies Razorpay payment signature, confirms captured/authorized
+ * status and exact paid amount via Razorpay API (fail-closed), prevents duplicate orders,
+ * and creates the order record in database using authoritative server-side totals.
  */
 export async function verifyAndCreateOrderAction(
   input: VerifyOrderInput
 ): Promise<VerifyOrderResult> {
   try {
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
     if (!keySecret) {
       return { success: false, error: "Razorpay Key Secret is missing on server." };
     }
 
-    const supabase = createServiceRoleClient();
+    const razorpayOrderId = input.razorpayOrderId?.trim();
+    const razorpayPaymentId = input.razorpayPaymentId?.trim();
+    const razorpaySignature = input.razorpaySignature?.trim();
 
-    // 1. Idempotency Check: Prevent duplicate orders if webhook or retry already processed it
+    if (
+      !razorpayOrderId ||
+      !razorpayPaymentId ||
+      !razorpaySignature ||
+      !SAFE_RZP_ID_RE.test(razorpayOrderId) ||
+      !SAFE_RZP_ID_RE.test(razorpayPaymentId)
+    ) {
+      return { success: false, error: "Missing or malformed Razorpay payment details." };
+    }
+
+    // 1. Verify Razorpay HMAC-SHA256 cryptographic signature FIRST (before any DB reads)
+    if (
+      !verifyRazorpayPaymentSignature(
+        razorpayOrderId,
+        razorpayPaymentId,
+        razorpaySignature,
+        keySecret
+      )
+    ) {
+      console.error("[Razorpay] Signature mismatch for order:", razorpayOrderId);
+      return { success: false, error: "Payment verification failed. Invalid signature." };
+    }
+
+    const supabase = createServiceRoleClient();
+    const lookupFilter = `razorpay_payment_id.eq.${razorpayPaymentId},razorpay_order_id.eq.${razorpayOrderId}`;
+
+    // 2. Idempotency Check: Prevent duplicate orders if webhook or retry already processed it
     const { data: existingOrder } = await supabase
       .from("orders")
       .select("id, order_number, payment_status")
-      .or(`razorpay_payment_id.eq.${input.razorpayPaymentId},razorpay_order_id.eq.${input.razorpayOrderId}`)
+      .or(lookupFilter)
       .maybeSingle();
 
     if (existingOrder) {
@@ -236,62 +462,84 @@ export async function verifyAndCreateOrderAction(
       };
     }
 
-    // 2. Verify Razorpay HMAC SHA256 cryptographic signature
-    const hmac = crypto.createHmac("sha256", keySecret);
-    hmac.update(`${input.razorpayOrderId}|${input.razorpayPaymentId}`);
-    const generatedSignature = hmac.digest("hex");
+    // 3. Authoritative Server-Side Price, Shipping, and Gift Purpose Recalculation
+    const rawGiftDesc = input.customGiftPurposeDescription ?? input.giftPurposeDescription;
+    const totals = await calculateAuthoritativeOrderTotals({
+      items: input.items,
+      stateName: input.customerData?.state || "",
+      giftPurpose: input.giftPurpose,
+      customGiftPurposeDescription: rawGiftDesc,
+      enforceAvailability: false,
+    });
 
-    if (generatedSignature !== input.razorpaySignature) {
-      console.error("[Razorpay] Signature mismatch:", {
-        expected: generatedSignature,
-        received: input.razorpaySignature,
-      });
-      return { success: false, error: "Payment verification failed. Invalid signature." };
+    if (!totals.ok) {
+      return { success: false, error: totals.error };
     }
 
-    // 3. Direct Razorpay REST API Status Check
+    // 4. Direct Razorpay REST API Status & Amount Check (fail-closed)
+    let verifiedPaymentMethod = "online";
     try {
       const razorpay = createRazorpayServerClient();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const payment: any = await razorpay.payments.fetch(input.razorpayPaymentId);
+      const payment: any = await razorpay.payments.fetch(razorpayPaymentId);
 
-      if (payment) {
-        if (payment.status !== "captured" && payment.status !== "authorized") {
-          return {
-            success: false,
-            error: `Payment is not confirmed. Current status: ${payment.status}`,
-          };
-        }
-        if (payment.order_id && payment.order_id !== input.razorpayOrderId) {
-          return {
-            success: false,
-            error: "Payment does not match the expected order.",
-          };
-        }
+      if (!payment) {
+        return {
+          success: false,
+          error: "Could not retrieve payment record from Razorpay.",
+        };
+      }
+
+      if (payment.status !== "captured" && payment.status !== "authorized") {
+        return {
+          success: false,
+          error: `Payment is not confirmed. Current status: ${payment.status}`,
+        };
+      }
+
+      if (!payment.order_id || payment.order_id !== razorpayOrderId) {
+        return {
+          success: false,
+          error: "Payment does not match the expected Razorpay order.",
+        };
+      }
+
+      if ((payment.currency || "").toUpperCase() !== "INR") {
+        return {
+          success: false,
+          error: "Unexpected payment currency.",
+        };
+      }
+
+      const expectedAmountInPaise = Math.round(totals.totalAmount * 100);
+      if (Number(payment.amount) !== expectedAmountInPaise) {
+        console.error("[Razorpay] Paid amount mismatch:", {
+          razorpayOrderId,
+          razorpayPaymentId,
+          paidPaise: payment.amount,
+          expectedPaise: expectedAmountInPaise,
+        });
+        return {
+          success: false,
+          error: "Paid amount does not match the verified order total.",
+        };
+      }
+
+      if (typeof payment.method === "string" && payment.method.trim()) {
+        verifiedPaymentMethod = payment.method.trim();
       }
     } catch (apiErr) {
-      console.warn("[Razorpay API] Fetch payment warning (signature is valid):", apiErr);
+      console.error("[Razorpay API] Payment verification fetch failed:", apiErr);
+      return {
+        success: false,
+        error:
+          "Unable to verify payment status with Razorpay right now. If your amount was debited, your order will be confirmed automatically via webhook.",
+      };
     }
 
-    // 4. Insert order using privileged Service Role client
+    // 5. Insert order using privileged Service Role client and server-verified totals
     const currentYear = new Date().getFullYear();
     const orderNumber = `AJV-${currentYear}-${Date.now().toString().slice(-6)}`;
-
-    // Total weight in grams
-    const totalWeight = input.items.reduce(
-      (acc, item) => acc + (item.weightGrams || 500) * (item.quantity || 1),
-      0
-    );
-
-    // Authoritative Server-Side Validation for Gift Purpose & Total
-    const giftConfig = await getGiftPurposeConfig();
-    const rawGiftDesc = input.customGiftPurposeDescription ?? input.giftPurposeDescription;
-    const giftValidation = validateGiftPurposeSelection(input.giftPurpose, giftConfig, rawGiftDesc);
-    if (!giftValidation.isValid) {
-      return { success: false, error: giftValidation.error || "Invalid gift purpose." };
-    }
-    const authoritativeCustomFee = giftValidation.fee;
-    const authoritativeTotal = input.subtotal + input.shippingAmount + authoritativeCustomFee;
 
     const orderPayload = {
       order_number: orderNumber,
@@ -304,22 +552,22 @@ export async function verifyAndCreateOrderAction(
       shipping_state: input.customerData.state.trim(),
       shipping_district: input.customerData.district.trim(),
       shipping_pincode: input.customerData.pincode.trim(),
-      subtotal: input.subtotal,
+      subtotal: totals.subtotal,
       discount_amount: 0,
-      shipping_amount: input.shippingAmount,
-      total_amount: authoritativeTotal,
-      gift_purpose: giftValidation.normalizedPurpose,
-      gift_purpose_fee: authoritativeCustomFee,
-      custom_gift_purpose_description: giftValidation.normalizedDescription || null,
+      shipping_amount: totals.shippingAmount,
+      total_amount: totals.totalAmount,
+      gift_purpose: totals.normalizedGiftPurpose,
+      gift_purpose_fee: totals.giftPurposeFee,
+      custom_gift_purpose_description: totals.normalizedGiftDescription,
       currency: "INR",
       order_status: "processing" as const,
       payment_status: "paid" as const,
       payment_provider: "razorpay",
-      razorpay_order_id: input.razorpayOrderId,
-      razorpay_payment_id: input.razorpayPaymentId,
-      razorpay_signature: input.razorpaySignature,
-      payment_method: "online",
-      package_weight_grams: totalWeight,
+      razorpay_order_id: razorpayOrderId,
+      razorpay_payment_id: razorpayPaymentId,
+      razorpay_signature: razorpaySignature,
+      payment_method: verifiedPaymentMethod,
+      package_weight_grams: totals.totalWeightGrams,
       placed_at: new Date().toISOString(),
     };
 
@@ -331,6 +579,23 @@ export async function verifyAndCreateOrderAction(
       .single();
 
     if (orderErr) {
+      // Handle concurrent race with webhook delivery
+      if (orderErr.code === "23505") {
+        const { data: racedOrder } = await supabase
+          .from("orders")
+          .select("id, order_number")
+          .or(lookupFilter)
+          .maybeSingle();
+
+        if (racedOrder) {
+          return {
+            success: true,
+            orderId: racedOrder.id,
+            orderNumber: racedOrder.order_number,
+          };
+        }
+      }
+
       // Resilient fallback: if the database schema does not yet have 'gift_purpose' or description columns,
       // retry insert without those columns so the payment and order are never lost
       if (
@@ -371,27 +636,20 @@ export async function verifyAndCreateOrderAction(
       return { success: false, error: "Failed to record order in database." };
     }
 
-    // 5. Insert order items
-    if (input.items && input.items.length > 0) {
-      const itemsToInsert = input.items.map((item) => {
-        const unitPrice = item.discountedUnitPrice ?? item.unitPrice ?? 0;
-        const cleanCustomization = item.customization
-          ? item.customization.trim().slice(0, 500)
-          : null;
-
-        return {
-          order_id: order.id,
-          product_id: item.productId || null,
-          product_name: item.name,
-          product_slug: item.slug || null,
-          quantity: item.quantity,
-          unit_price: unitPrice,
-          discount_amount: 0,
-          line_total: unitPrice * item.quantity,
-          weight_grams: item.weightGrams || 500,
-          customization: cleanCustomization,
-        };
-      });
+    // 6. Insert order items using authoritative server-verified unit prices & weights
+    if (totals.resolvedItems.length > 0) {
+      const itemsToInsert = totals.resolvedItems.map((item) => ({
+        order_id: order.id,
+        product_id: item.productId,
+        product_name: item.name,
+        product_slug: item.slug,
+        quantity: item.quantity,
+        unit_price: item.unitPrice,
+        discount_amount: 0,
+        line_total: item.lineTotal,
+        weight_grams: item.weightGrams,
+        customization: item.customization,
+      }));
 
       const { error: itemsErr } = await supabase
         .from("order_items")
@@ -417,13 +675,13 @@ export async function verifyAndCreateOrderAction(
       }
     }
 
-    // 6. Log initial order timeline status (including customer gift request audit snapshot)
-    const customizedItems = input.items.filter((i) => i.customization?.trim());
-    let statusNote = `Online payment of ₹${authoritativeTotal} confirmed via Razorpay (ID: ${input.razorpayPaymentId})`;
-    if (giftValidation.normalizedPurpose) {
-      statusNote += ` | Gift Purpose: "${giftValidation.normalizedPurpose}" (Fee: ₹${authoritativeCustomFee})`;
-      if (giftValidation.normalizedDescription) {
-        statusNote += ` - "${giftValidation.normalizedDescription}"`;
+    // 7. Log initial order timeline status (including customer gift request audit snapshot)
+    const customizedItems = totals.resolvedItems.filter((i) => i.customization?.trim());
+    let statusNote = `Online payment of ₹${totals.totalAmount} confirmed via Razorpay (ID: ${razorpayPaymentId})`;
+    if (totals.normalizedGiftPurpose) {
+      statusNote += ` | Gift Purpose: "${totals.normalizedGiftPurpose}" (Fee: ₹${totals.giftPurposeFee})`;
+      if (totals.normalizedGiftDescription) {
+        statusNote += ` - "${totals.normalizedGiftDescription}"`;
       }
     }
     if (customizedItems.length > 0) {
