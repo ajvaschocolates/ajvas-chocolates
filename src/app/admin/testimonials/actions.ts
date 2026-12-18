@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/supabase/auth";
 import {
-  destroyCloudinaryAsset,
-  extractCloudinaryPublicId,
+  destroyCloudinaryAssetByUrlOrId,
+  cleanupReplacedCloudinaryAsset,
 } from "@/lib/cloudinary/server";
 import { TestimonialItem, TestimonialsSectionData } from "@/types/cms";
 import {
@@ -85,6 +85,10 @@ export async function saveTestimonialAction(
       if (!content.testimonials) content.testimonials = [...DEFAULT_TESTIMONIALS];
     }
 
+    const previousTestimonial = !isNew
+      ? (content.testimonials || []).find((t) => t.id === testimonial.id)
+      : undefined;
+
     if (isNew) {
       content.testimonials = [testimonial, ...(content.testimonials || [])];
     } else {
@@ -112,6 +116,15 @@ export async function saveTestimonialAction(
         content_json: content,
       });
       if (error) throw error;
+    }
+
+    if (previousTestimonial?.avatar_url) {
+      await cleanupReplacedCloudinaryAsset(
+        null,
+        previousTestimonial.avatar_url,
+        null,
+        testimonial.avatar_url
+      ).catch(() => {});
     }
 
     revalidatePath("/");
@@ -153,12 +166,6 @@ export async function deleteTestimonialAction(
     }
 
     const targetTestimonial = (content.testimonials || []).find((t) => t.id === id);
-    if (targetTestimonial?.avatar_url) {
-      const publicId = extractCloudinaryPublicId(targetTestimonial.avatar_url);
-      if (publicId) {
-        await destroyCloudinaryAsset(publicId);
-      }
-    }
 
     content.testimonials = (content.testimonials || []).filter((t) => t.id !== id);
 
@@ -181,6 +188,13 @@ export async function deleteTestimonialAction(
         content_json: content,
       });
       if (error) throw error;
+    }
+
+    if (targetTestimonial?.avatar_url) {
+      await destroyCloudinaryAssetByUrlOrId(
+        null,
+        targetTestimonial.avatar_url
+      ).catch(() => {});
     }
 
     revalidatePath("/");
@@ -212,16 +226,23 @@ export async function updateDecorativeImagesAction(
       .eq("section_key", "testimonials")
       .maybeSingle();
 
+    const nextLeftImage = (leftImageUrl || "").trim() || DEFAULT_LEFT_IMAGE;
+    const nextRightImage = (rightImageUrl || "").trim() || DEFAULT_RIGHT_IMAGE;
+    let prevLeftImage: string | undefined;
+    let prevRightImage: string | undefined;
+
     let content: TestimonialsSectionData = {
-      left_image_url: leftImageUrl || DEFAULT_LEFT_IMAGE,
-      right_image_url: rightImageUrl || DEFAULT_RIGHT_IMAGE,
+      left_image_url: nextLeftImage,
+      right_image_url: nextRightImage,
       testimonials: [...DEFAULT_TESTIMONIALS],
     };
 
     if (section && section.content_json) {
       content = section.content_json as TestimonialsSectionData;
-      content.left_image_url = leftImageUrl || DEFAULT_LEFT_IMAGE;
-      content.right_image_url = rightImageUrl || DEFAULT_RIGHT_IMAGE;
+      prevLeftImage = content.left_image_url;
+      prevRightImage = content.right_image_url;
+      content.left_image_url = nextLeftImage;
+      content.right_image_url = nextRightImage;
     }
 
     if (section) {
@@ -243,6 +264,23 @@ export async function updateDecorativeImagesAction(
         content_json: content,
       });
       if (error) throw error;
+    }
+
+    if (prevLeftImage) {
+      await cleanupReplacedCloudinaryAsset(
+        null,
+        prevLeftImage,
+        null,
+        nextLeftImage
+      ).catch(() => {});
+    }
+    if (prevRightImage) {
+      await cleanupReplacedCloudinaryAsset(
+        null,
+        prevRightImage,
+        null,
+        nextRightImage
+      ).catch(() => {});
     }
 
     revalidatePath("/");

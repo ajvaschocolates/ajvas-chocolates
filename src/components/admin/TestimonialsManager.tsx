@@ -102,6 +102,18 @@ export default function TestimonialsManager({
     setIsModalOpen(true);
   };
 
+  const handleCloseModal = () => {
+    const savedAvatar = editingItem?.avatar_url || "";
+    if (
+      formAvatar &&
+      formAvatar !== savedAvatar &&
+      formAvatar.includes("cloudinary.com")
+    ) {
+      deleteCloudinaryMediaAction("", formAvatar).catch(() => {});
+    }
+    setIsModalOpen(false);
+  };
+
   const handleAvatarFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -159,16 +171,23 @@ export default function TestimonialsManager({
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         throw new Error(
-          errorData.error?.message || "Failed to upload image to Cloudinary."
+          errorData.error?.message || "Failed to upload image."
         );
       }
 
-      const data = await res.json();
-      if (data.secure_url) {
-        if (formAvatar && formAvatar.includes("cloudinary.com")) {
-          deleteCloudinaryMediaAction(formAvatar).catch(() => {});
+      const uploaded = await res.json();
+      if (uploaded.secure_url) {
+        const savedAvatar = editingItem?.avatar_url || "";
+        // Only immediately delete previous avatar if it was an unsaved upload in this session;
+        // persisted avatars are cleaned up server-side upon Save so Cancel stays safe.
+        if (
+          formAvatar &&
+          formAvatar !== savedAvatar &&
+          formAvatar.includes("cloudinary.com")
+        ) {
+          deleteCloudinaryMediaAction("", formAvatar).catch(() => {});
         }
-        setFormAvatar(data.secure_url);
+        setFormAvatar(uploaded.secure_url);
       } else {
         throw new Error("No image URL returned from upload server.");
       }
@@ -245,22 +264,32 @@ export default function TestimonialsManager({
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         throw new Error(
-          errorData.error?.message || "Failed to upload image to Cloudinary."
+          errorData.error?.message || "Failed to upload image."
         );
       }
 
-      const data = await res.json();
-      if (data.secure_url) {
+      const uploaded = await res.json();
+      if (uploaded.secure_url) {
         if (side === "left") {
-          if (leftImage && leftImage.includes("cloudinary.com")) {
-            deleteCloudinaryMediaAction(leftImage).catch(() => {});
+          const savedLeft = data.left_image_url || DEFAULT_LEFT_IMAGE;
+          if (
+            leftImage &&
+            leftImage !== savedLeft &&
+            leftImage.includes("cloudinary.com")
+          ) {
+            deleteCloudinaryMediaAction("", leftImage).catch(() => {});
           }
-          setLeftImage(data.secure_url);
+          setLeftImage(uploaded.secure_url);
         } else {
-          if (rightImage && rightImage.includes("cloudinary.com")) {
-            deleteCloudinaryMediaAction(rightImage).catch(() => {});
+          const savedRight = data.right_image_url || DEFAULT_RIGHT_IMAGE;
+          if (
+            rightImage &&
+            rightImage !== savedRight &&
+            rightImage.includes("cloudinary.com")
+          ) {
+            deleteCloudinaryMediaAction("", rightImage).catch(() => {});
           }
-          setRightImage(data.secure_url);
+          setRightImage(uploaded.secure_url);
         }
       } else {
         throw new Error("No image URL returned from upload server.");
@@ -356,6 +385,11 @@ export default function TestimonialsManager({
     startTransition(async () => {
       const res = await updateDecorativeImagesAction(leftImage, rightImage);
       if (res.success) {
+        setData((prev) => ({
+          ...prev,
+          left_image_url: leftImage || DEFAULT_LEFT_IMAGE,
+          right_image_url: rightImage || DEFAULT_RIGHT_IMAGE,
+        }));
         setImgMessage({
           type: "success",
           text: "Decorative side images saved successfully!",
@@ -504,7 +538,7 @@ export default function TestimonialsManager({
                   <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center z-10">
                     <div className="flex items-center gap-2 text-xs font-semibold text-cocoa-900 bg-white/90 px-3 py-1.5 rounded-lg shadow-sm border border-cocoa-200">
                       <Loader2 className="w-4 h-4 animate-spin text-cocoa-700" />
-                      <span>Uploading to Cloudinary...</span>
+                      <span>Uploading...</span>
                     </div>
                   </div>
                 )}
@@ -582,7 +616,7 @@ export default function TestimonialsManager({
                   <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center z-10">
                     <div className="flex items-center gap-2 text-xs font-semibold text-cocoa-900 bg-white/90 px-3 py-1.5 rounded-lg shadow-sm border border-cocoa-200">
                       <Loader2 className="w-4 h-4 animate-spin text-cocoa-700" />
-                      <span>Uploading to Cloudinary...</span>
+                      <span>Uploading...</span>
                     </div>
                   </div>
                 )}
@@ -729,7 +763,7 @@ export default function TestimonialsManager({
                 {editingItem ? "Edit Testimonial" : "Add New Testimonial"}
               </h3>
               <button
-                onClick={() => setIsModalOpen(false)}
+                onClick={handleCloseModal}
                 className="p-1 rounded-lg text-cocoa-400 hover:text-cocoa-800 hover:bg-cocoa-50"
               >
                 <X className="w-5 h-5" />
@@ -894,7 +928,7 @@ export default function TestimonialsManager({
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-cocoa-100">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={handleCloseModal}
                   className="px-4 py-2 rounded-xl text-xs font-semibold text-cocoa-600 hover:bg-cocoa-50"
                 >
                   Cancel

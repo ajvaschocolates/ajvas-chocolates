@@ -5,7 +5,8 @@ import { getAdminSession } from "@/lib/supabase/auth";
 import { revalidatePath } from "next/cache";
 import {
   generateSignedUploadParams,
-  destroyCloudinaryAsset,
+  destroyCloudinaryAssetByUrlOrId,
+  cleanupReplacedCloudinaryAsset,
   extractCloudinaryPublicId,
   SignedUploadParams,
 } from "@/lib/cloudinary/server";
@@ -68,7 +69,9 @@ export async function createHeroBannerAction(
 
   const eyebrow = (formData.get("eyebrow") as string || "").trim() || null;
   const description = (formData.get("description") as string || "").trim() || null;
-  const imagePublicId = (formData.get("image_public_id") as string || "").trim() || null;
+  const imagePublicId =
+    (formData.get("image_public_id") as string || "").trim() ||
+    extractCloudinaryPublicId(imageUrl);
   const primaryCtaText = (formData.get("primary_cta_text") as string || "").trim() || null;
   const primaryCtaLink = (formData.get("primary_cta_link") as string || "").trim() || null;
   const secondaryCtaText = (formData.get("secondary_cta_text") as string || "").trim() || null;
@@ -142,7 +145,9 @@ export async function updateHeroBannerAction(
 
   const eyebrow = (formData.get("eyebrow") as string || "").trim() || null;
   const description = (formData.get("description") as string || "").trim() || null;
-  const imagePublicId = (formData.get("image_public_id") as string || "").trim() || null;
+  const imagePublicId =
+    (formData.get("image_public_id") as string || "").trim() ||
+    extractCloudinaryPublicId(imageUrl);
   const primaryCtaText = (formData.get("primary_cta_text") as string || "").trim() || null;
   const primaryCtaLink = (formData.get("primary_cta_link") as string || "").trim() || null;
   const secondaryCtaText = (formData.get("secondary_cta_text") as string || "").trim() || null;
@@ -153,6 +158,13 @@ export async function updateHeroBannerAction(
 
   try {
     const supabase = await createClient();
+
+    // Fetch existing banner image info before updating so replaced asset is removed from Cloudinary
+    const { data: existingBanner } = await supabase
+      .from("hero_banners")
+      .select("image_public_id, image_url")
+      .eq("id", bannerId)
+      .maybeSingle();
 
     const { error } = await supabase
       .from("hero_banners")
@@ -174,6 +186,15 @@ export async function updateHeroBannerAction(
 
     if (error) {
       return { success: false, error: error.message };
+    }
+
+    if (existingBanner) {
+      await cleanupReplacedCloudinaryAsset(
+        existingBanner.image_public_id,
+        existingBanner.image_url,
+        imagePublicId,
+        imageUrl
+      ).catch(() => {});
     }
 
     revalidatePath("/admin/homepage");
@@ -247,20 +268,12 @@ export async function deleteHeroBannerAction(
   try {
     const supabase = await createClient();
 
-    // Retrieve banner image info to delete asset from Cloudinary
+    // Retrieve banner image info before deleting DB row
     const { data: banner } = await supabase
       .from("hero_banners")
       .select("image_public_id, image_url")
       .eq("id", bannerId)
       .maybeSingle();
-
-    if (banner) {
-      const publicId =
-        banner.image_public_id || extractCloudinaryPublicId(banner.image_url || "");
-      if (publicId) {
-        await destroyCloudinaryAsset(publicId);
-      }
-    }
 
     const { error } = await supabase
       .from("hero_banners")
@@ -269,6 +282,13 @@ export async function deleteHeroBannerAction(
 
     if (error) {
       return { success: false, error: error.message };
+    }
+
+    if (banner) {
+      await destroyCloudinaryAssetByUrlOrId(
+        banner.image_public_id,
+        banner.image_url
+      ).catch(() => {});
     }
 
     revalidatePath("/admin/homepage");
@@ -303,7 +323,9 @@ export async function updateHomepageSectionAction(
   const title = (formData.get("title") as string || "").trim() || null;
   const description = (formData.get("description") as string || "").trim() || null;
   const imageUrl = (formData.get("image_url") as string || "").trim() || null;
-  const imagePublicId = (formData.get("image_public_id") as string || "").trim() || null;
+  const imagePublicId =
+    (formData.get("image_public_id") as string || "").trim() ||
+    (imageUrl ? extractCloudinaryPublicId(imageUrl) : null);
   const primaryCtaText = (formData.get("primary_cta_text") as string || "").trim() || null;
   const primaryCtaLink = (formData.get("primary_cta_link") as string || "").trim() || null;
   const status = (formData.get("status") as string || "active") as "active" | "inactive";
@@ -323,7 +345,7 @@ export async function updateHomepageSectionAction(
 
     const { data: existing } = await supabase
       .from("homepage_sections")
-      .select("id")
+      .select("id, image_public_id, image_url")
       .eq("section_key", sectionKey)
       .maybeSingle();
 
@@ -345,6 +367,13 @@ export async function updateHomepageSectionAction(
         .eq("section_key", sectionKey);
 
       if (error) return { success: false, error: error.message };
+
+      await cleanupReplacedCloudinaryAsset(
+        existing.image_public_id,
+        existing.image_url,
+        imagePublicId,
+        imageUrl
+      ).catch(() => {});
     } else {
       const { error } = await supabase
         .from("homepage_sections")

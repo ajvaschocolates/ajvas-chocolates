@@ -152,7 +152,7 @@ export default function CloudinaryImageUploader({
             const uploadedPublicId = cloudinaryData.public_id;
 
             if (!secureUrl || !uploadedPublicId) {
-              throw new Error("Invalid response received from Cloudinary media server.");
+              throw new Error("Invalid response received from upload server.");
             }
 
             // Step 4: Associate uploaded media in Supabase database via Server Action
@@ -178,15 +178,15 @@ export default function CloudinaryImageUploader({
           } catch {
             // fallback
           }
-          setErrorMessage(`Cloudinary Upload Error: ${cloudErr}`);
-          if (onError) onError(`Cloudinary Upload Error: ${cloudErr}`);
+          setErrorMessage(`Upload failed: ${cloudErr}`);
+          if (onError) onError(`Upload failed: ${cloudErr}`);
         }
       };
 
       xhr.onerror = () => {
         setIsUploading(false);
         xhrRef.current = null;
-        const msg = "Network error occurred while uploading file to Cloudinary.";
+        const msg = "Network error occurred while uploading image.";
         setErrorMessage(msg);
         if (onError) onError(msg);
       };
@@ -328,7 +328,7 @@ export default function CloudinaryImageUploader({
           {isUploading && (
             <div className="space-y-1 pt-1">
               <div className="flex items-center justify-between text-xs font-mono text-brand-navy">
-                <span className="font-bold">Uploading to Cloudinary...</span>
+                <span className="font-bold">Uploading...</span>
                 <span className="font-bold text-brand-pink">{uploadProgress}%</span>
               </div>
               <div className="h-2 w-full rounded-full bg-brand-sand/40 overflow-hidden">
@@ -358,7 +358,7 @@ export default function CloudinaryImageUploader({
                 className="inline-flex items-center gap-2 rounded-full bg-brand-pink px-5 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-brand-pink-hover transition focus:outline-none"
               >
                 <UploadCloud className="h-4 w-4 text-white" />
-                Upload File to Cloudinary
+                Upload Image
               </button>
             )}
           </div>
