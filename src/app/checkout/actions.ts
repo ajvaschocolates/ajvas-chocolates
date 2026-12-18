@@ -51,6 +51,10 @@ export async function calculateShippingRateAction(
 
 import crypto from "crypto";
 import { createRazorpayServerClient } from "@/lib/razorpay/client";
+import {
+  encodeOrderItemsForRazorpayNotes,
+  encodePricingForRazorpayNote,
+} from "@/lib/razorpay/order-notes";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { GuestCustomerFormData } from "@/types/checkout";
 import { CartItem } from "@/types/cart";
@@ -368,23 +372,43 @@ export async function createRazorpayOrderAction(
       .join(", ")
       .slice(0, 200);
 
+    const encodedItemNotes = encodeOrderItemsForRazorpayNotes(
+      totals.resolvedItems.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+      }))
+    );
+
+    const notesPayload: Record<string, string> = {
+      customer_name: customer.fullName?.trim().slice(0, 40) || "",
+      customer_phone: customer.phone?.trim().slice(0, 15) || "",
+      customer_email: customer.email?.trim().slice(0, 50) || "",
+      shipping_address: addressSummary,
+      shipping_city: customer.city?.trim().slice(0, 30) || "",
+      shipping_district: customer.district?.trim().slice(0, 30) || "",
+      shipping_state: customer.state.trim().slice(0, 30),
+      shipping_pincode: customer.pincode?.trim().slice(0, 10) || "",
+      items_count: String(items.length),
+      gift_purpose: totals.normalizedGiftPurpose?.slice(0, 40) || "None",
+      pricing: encodePricingForRazorpayNote({
+        subtotal: totals.subtotal,
+        shippingAmount: totals.shippingAmount,
+        giftPurposeFee: totals.giftPurposeFee,
+        totalWeightGrams: totals.totalWeightGrams,
+      }),
+      ...encodedItemNotes,
+    };
+
+    if (totals.normalizedGiftDescription) {
+      notesPayload.gift_desc = totals.normalizedGiftDescription.slice(0, 240);
+    }
+
     const order = await razorpay.orders.create({
       amount: amountInPaise,
       currency: "INR",
       receipt: `rcpt_${Date.now()}`,
-      notes: {
-        customer_name: customer.fullName?.trim().slice(0, 40) || "",
-        customer_phone: customer.phone?.trim().slice(0, 15) || "",
-        customer_email: customer.email?.trim().slice(0, 50) || "",
-        shipping_address: addressSummary,
-        shipping_city: customer.city?.trim().slice(0, 30) || "",
-        shipping_district: customer.district?.trim().slice(0, 30) || "",
-        shipping_state: customer.state.trim().slice(0, 30),
-        shipping_pincode: customer.pincode?.trim().slice(0, 10) || "",
-        items_count: String(items.length),
-        gift_purpose: totals.normalizedGiftPurpose?.slice(0, 40) || "None",
-        custom_fee: String(totals.giftPurposeFee),
-      },
+      notes: notesPayload,
     });
 
     return {
@@ -400,6 +424,153 @@ export async function createRazorpayOrderAction(
       success: false,
       error: err instanceof Error ? err.message : "Failed to create payment order.",
     };
+  }
+}
+
+type ServiceSupabaseClient = ReturnType<typeof createServiceRoleClient>;
+
+/**
+ * Inserts authoritative `order_items` for an order if none exist yet, and backfills
+ * item customizations if the webhook inserted items earlier without customization text.
+ */
+async function ensureOrderItemsPersisted(
+  supabase: ServiceSupabaseClient,
+  orderId: string,
+  resolvedItems: ResolvedOrderItemPricing[]
+): Promise<void> {
+  if (!orderId || resolvedItems.length === 0) return;
+
+  const { data: existingItems } = await supabase
+    .from("order_items")
+    .select("id, product_id, customization")
+    .eq("order_id", orderId);
+
+  if (existingItems && existingItems.length > 0) {
+    // If items were created by webhook without customer customization notes, backfill customization
+    const customizationsByProduct = new Map<string, string>();
+    for (const item of resolvedItems) {
+      if (item.customization?.trim()) {
+        customizationsByProduct.set(item.productId, item.customization.trim());
+      }
+    }
+    if (customizationsByProduct.size > 0) {
+      for (const existing of existingItems) {
+        const cust = existing.product_id
+          ? customizationsByProduct.get(existing.product_id)
+          : undefined;
+        if (cust && !existing.customization) {
+          await supabase
+            .from("order_items")
+            .update({ customization: cust })
+            .eq("id", existing.id);
+        }
+      }
+    }
+    return;
+  }
+
+  const itemsToInsert = resolvedItems.map((item) => ({
+    order_id: orderId,
+    product_id: item.productId,
+    product_name: item.name,
+    product_slug: item.slug,
+    quantity: item.quantity,
+    unit_price: item.unitPrice,
+    discount_amount: 0,
+    line_total: item.lineTotal,
+    weight_grams: item.weightGrams,
+    customization: item.customization,
+  }));
+
+  const { error: itemsErr } = await supabase
+    .from("order_items")
+    .insert(itemsToInsert);
+
+  if (itemsErr) {
+    console.warn("[Orders] Order items insert warning:", itemsErr.message);
+    if (itemsErr.code === "PGRST204" || itemsErr.message?.includes("customization")) {
+      const fallbackItems = itemsToInsert.map((item) => {
+        const { ...copy } = item;
+        delete (copy as { customization?: unknown }).customization;
+        return copy;
+      });
+      const { error: retryErr } = await supabase
+        .from("order_items")
+        .insert(fallbackItems);
+      if (retryErr) {
+        console.error("[Orders] Fallback items insert failed:", retryErr.message);
+      }
+    }
+  }
+}
+
+/**
+ * When the Razorpay webhook beats the browser callback and creates a bare order row first,
+ * backfill the full authoritative order metadata and `order_items` so photos, items,
+ * shipping breakdown, and gift personalization are never missing.
+ */
+async function backfillExistingOrderIfNeeded(
+  supabase: ServiceSupabaseClient,
+  orderId: string,
+  input: VerifyOrderInput,
+  razorpayPaymentId: string,
+  razorpaySignature: string
+): Promise<void> {
+  try {
+    const rawGiftDesc = input.customGiftPurposeDescription ?? input.giftPurposeDescription;
+    const totals = await calculateAuthoritativeOrderTotals({
+      items: input.items,
+      stateName: input.customerData?.state || "",
+      giftPurpose: input.giftPurpose,
+      customGiftPurposeDescription: rawGiftDesc,
+      enforceAvailability: false,
+    });
+
+    if (!totals.ok) return;
+
+    await ensureOrderItemsPersisted(supabase, orderId, totals.resolvedItems);
+
+    const updatePayload = {
+      subtotal: totals.subtotal,
+      shipping_amount: totals.shippingAmount,
+      total_amount: totals.totalAmount,
+      gift_purpose: totals.normalizedGiftPurpose,
+      gift_purpose_fee: totals.giftPurposeFee,
+      custom_gift_purpose_description: totals.normalizedGiftDescription,
+      package_weight_grams: totals.totalWeightGrams,
+      razorpay_payment_id: razorpayPaymentId,
+      razorpay_signature: razorpaySignature,
+    };
+
+    const { error: updateErr } = await supabase
+      .from("orders")
+      .update(updatePayload)
+      .eq("id", orderId);
+
+    if (
+      updateErr &&
+      (updateErr.code === "PGRST204" ||
+        updateErr.message?.includes("gift_purpose") ||
+        updateErr.message?.includes("custom_gift_purpose_description"))
+    ) {
+      await supabase
+        .from("orders")
+        .update({
+          subtotal: totals.subtotal,
+          shipping_amount: totals.shippingAmount,
+          total_amount: totals.totalAmount,
+          package_weight_grams: totals.totalWeightGrams,
+          razorpay_payment_id: razorpayPaymentId,
+          razorpay_signature: razorpaySignature,
+        })
+        .eq("id", orderId);
+    }
+
+    revalidatePath("/admin/orders");
+    revalidatePath(`/admin/orders/${orderId}`);
+    revalidatePath("/admin");
+  } catch (err) {
+    console.warn("[Orders] Backfill existing order warning:", err);
   }
 }
 
@@ -455,6 +626,16 @@ export async function verifyAndCreateOrderAction(
       .maybeSingle();
 
     if (existingOrder) {
+      // If webhook created the order row before this callback arrived, ensure order_items
+      // and authoritative pricing/gift details are backfilled so nothing is missing.
+      await backfillExistingOrderIfNeeded(
+        supabase,
+        existingOrder.id,
+        input,
+        razorpayPaymentId,
+        razorpaySignature
+      );
+
       return {
         success: true,
         orderId: existingOrder.id,
@@ -588,6 +769,14 @@ export async function verifyAndCreateOrderAction(
           .maybeSingle();
 
         if (racedOrder) {
+          await backfillExistingOrderIfNeeded(
+            supabase,
+            racedOrder.id,
+            input,
+            razorpayPaymentId,
+            razorpaySignature
+          );
+
           return {
             success: true,
             orderId: racedOrder.id,
@@ -637,43 +826,7 @@ export async function verifyAndCreateOrderAction(
     }
 
     // 6. Insert order items using authoritative server-verified unit prices & weights
-    if (totals.resolvedItems.length > 0) {
-      const itemsToInsert = totals.resolvedItems.map((item) => ({
-        order_id: order.id,
-        product_id: item.productId,
-        product_name: item.name,
-        product_slug: item.slug,
-        quantity: item.quantity,
-        unit_price: item.unitPrice,
-        discount_amount: 0,
-        line_total: item.lineTotal,
-        weight_grams: item.weightGrams,
-        customization: item.customization,
-      }));
-
-      const { error: itemsErr } = await supabase
-        .from("order_items")
-        .insert(itemsToInsert);
-
-      if (itemsErr) {
-        console.warn("[Orders] Order items insert warning:", itemsErr.message);
-        // Resilient fallback: if the database schema does not yet have 'customization' column,
-        // retry insert without that column so the payment and order are never lost
-        if (itemsErr.code === "PGRST204" || itemsErr.message?.includes("customization")) {
-          const fallbackItems = itemsToInsert.map((item) => {
-            const { ...copy } = item;
-            delete (copy as { customization?: unknown }).customization;
-            return copy;
-          });
-          const { error: retryErr } = await supabase
-            .from("order_items")
-            .insert(fallbackItems);
-          if (retryErr) {
-            console.error("[Orders] Fallback items insert failed:", retryErr.message);
-          }
-        }
-      }
-    }
+    await ensureOrderItemsPersisted(supabase, order.id, totals.resolvedItems);
 
     // 7. Log initial order timeline status (including customer gift request audit snapshot)
     const customizedItems = totals.resolvedItems.filter((i) => i.customization?.trim());
