@@ -1,4 +1,4 @@
-import type { Order } from "../../types/orders";
+import type { Order, OrderStatus } from "../../types/orders";
 
 /**
  * Standard Tracking Labels supported in the admin UI
@@ -19,6 +19,7 @@ export interface WhatsAppMessageOptions {
   trackingLabel?: string;
   trackingValue?: string;
   trackingUrl?: string;
+  orderStatus?: OrderStatus;
 }
 
 /**
@@ -95,10 +96,15 @@ export function generateOrderWhatsAppMessage(
 ): string {
   const customerName = (order.customer_name || "").trim() || "Customer";
   const orderDate = formatOrderDate(order.created_at);
+  // WhatsApp shipping notifications are sent upon dispatch (which transitions "processing" -> "shipped"),
+  // so display "Shipped" instead of "Processing" while preserving statuses like "Delivered".
+  const effectiveStatus =
+    options?.orderStatus ??
+    (!order.order_status || order.order_status === "processing"
+      ? "shipped"
+      : order.order_status);
   const orderStatus =
-    order.order_status
-      ? order.order_status.charAt(0).toUpperCase() + order.order_status.slice(1)
-      : "Processing";
+    effectiveStatus.charAt(0).toUpperCase() + effectiveStatus.slice(1);
 
   const divider = "━━━━━━━━━━━━━━━━━━";
 

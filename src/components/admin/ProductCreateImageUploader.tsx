@@ -89,7 +89,7 @@ export default function ProductCreateImageUploader({
 
         if (!res.ok) {
           const errData = await res.json().catch(() => null);
-          throw new Error(errData?.error?.message || "Upload to Cloudinary failed.");
+          throw new Error(errData?.error?.message || "Image upload failed.");
         }
 
         const data = await res.json();
@@ -161,8 +161,8 @@ export default function ProductCreateImageUploader({
   function handleRemoveImage(id: string) {
     const target = images.find((img) => img.id === id);
     if (target?.publicId || target?.url) {
-      deleteCloudinaryMediaAction(target.publicId || target.url).catch((err) => {
-        console.warn("Cloudinary asset deletion error:", err);
+      deleteCloudinaryMediaAction(target.publicId || "", target.url).catch((err) => {
+        console.warn("Media asset deletion error:", err);
       });
     }
 
@@ -222,11 +222,13 @@ export default function ProductCreateImageUploader({
           <div className="flex flex-col items-center gap-2 py-2">
             <Loader2 className="w-8 h-8 text-burgundy animate-spin" />
             <p className="text-xs font-semibold text-cocoa-950">
-              Uploading {uploadingFileName || "image"}...
+              Uploading...
             </p>
-            <p className="text-[11px] text-cocoa-600">
-              Please wait while your image is being uploaded to Cloudinary
-            </p>
+            {uploadingFileName && (
+              <p className="text-[11px] text-cocoa-600 truncate max-w-full">
+                {uploadingFileName}
+              </p>
+            )}
           </div>
         ) : (
           <>

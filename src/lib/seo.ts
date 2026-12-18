@@ -1,3 +1,5 @@
+import { generateSlug } from "@/lib/utils/slugify";
+
 export const SITE_URL = "https://ajvaschocolates.com";
 export const BRAND_NAME = "AJVAS Chocolates";
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/ajvaslogo-png.png`;
@@ -46,12 +48,6 @@ export function serializeJsonLd(data: unknown): string {
  * e.g., "Box Hampers" -> "box-hampers", "Trolly Hampers" -> "trolly-hampers"
  */
 export function slugifyCategoryName(name: string): string {
-  if (!name) return "";
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/[\s_]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  return generateSlug(name);
 }
 

@@ -60,6 +60,9 @@ export default function ProductSingleImageUploader({
 }: ProductSingleImageUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const xhrRef = useRef<XMLHttpRequest | null>(null);
+  // Tracks unsaved images uploaded during this editing session so replacing/removing them
+  // cleans up immediately without prematurely deleting a persisted database image before Save.
+  const sessionUploadsRef = useRef<Map<string, string>>(new Map());
 
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -189,9 +192,17 @@ export default function ProductSingleImageUploader({
             const uploadedPublicId = responseData.public_id;
 
             if (!secureUrl || !uploadedPublicId) {
-              throw new Error("Invalid response received from Cloudinary server.");
+              throw new Error("Invalid response received from upload server.");
             }
 
+            // If replacing an unsaved image uploaded earlier in this session, delete it immediately
+            if (currentImageUrl && sessionUploadsRef.current.has(currentImageUrl)) {
+              const prevUnsavedPublicId = sessionUploadsRef.current.get(currentImageUrl) || "";
+              sessionUploadsRef.current.delete(currentImageUrl);
+              deleteCloudinaryMediaAction(prevUnsavedPublicId, currentImageUrl).catch(() => {});
+            }
+
+            sessionUploadsRef.current.set(secureUrl, uploadedPublicId);
             onImageChange(secureUrl, uploadedPublicId);
             setSuccessMessage("Image uploaded successfully!");
             setSelectedFile(null);
@@ -212,7 +223,7 @@ export default function ProductSingleImageUploader({
           } catch {
             // fallback
           }
-          setErrorMessage(`Cloudinary Upload Error: ${cloudErr}`);
+          setErrorMessage(`Upload failed: ${cloudErr}`);
           setSelectedFile(null);
         }
       };
@@ -220,7 +231,7 @@ export default function ProductSingleImageUploader({
       xhr.onerror = () => {
         setIsUploading(false);
         xhrRef.current = null;
-        setErrorMessage("Network error during Cloudinary upload. Please check connection.");
+        setErrorMessage("Network error during upload. Please check your connection.");
         setSelectedFile(null);
       };
 
@@ -242,8 +253,8 @@ export default function ProductSingleImageUploader({
     }
   }
 
-  function handleApplyPastedUrl(e: React.FormEvent) {
-    e.preventDefault();
+  function handleApplyPastedUrl(e?: React.FormEvent) {
+    if (e) e.preventDefault();
     setUrlValidationError(null);
     setErrorMessage(null);
 
@@ -259,7 +270,14 @@ export default function ProductSingleImageUploader({
       return;
     }
 
-    onImageChange(validation.url);
+    // If replacing an unsaved image uploaded earlier in this session, delete it immediately
+    if (currentImageUrl && sessionUploadsRef.current.has(currentImageUrl)) {
+      const prevUnsavedPublicId = sessionUploadsRef.current.get(currentImageUrl) || "";
+      sessionUploadsRef.current.delete(currentImageUrl);
+      deleteCloudinaryMediaAction(prevUnsavedPublicId, currentImageUrl).catch(() => {});
+    }
+
+    onImageChange(validation.url, "");
     setPastedUrl("");
     setIsReplacing(false);
     setImagePreviewError(false);
@@ -267,13 +285,18 @@ export default function ProductSingleImageUploader({
   }
 
   function handleRemoveImage() {
-    if (currentPublicId || currentImageUrl) {
-      deleteCloudinaryMediaAction(currentPublicId || currentImageUrl).catch((err) => {
-        console.warn("Cloudinary asset deletion error on remove:", err);
+    // Only delete immediately if this image was uploaded during the current unsaved session.
+    // Persisted images are deleted server-side when the parent form is saved, so Cancel stays safe.
+    if (currentImageUrl && sessionUploadsRef.current.has(currentImageUrl)) {
+      const unsavedPublicId =
+        sessionUploadsRef.current.get(currentImageUrl) || currentPublicId || "";
+      sessionUploadsRef.current.delete(currentImageUrl);
+      deleteCloudinaryMediaAction(unsavedPublicId, currentImageUrl).catch((err) => {
+        console.warn("Media asset deletion error on remove:", err);
       });
     }
 
-    onImageChange("");
+    onImageChange("", "");
     setSelectedFile(null);
     setIsReplacing(false);
     setSuccessMessage(null);
@@ -357,7 +380,7 @@ export default function ProductSingleImageUploader({
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-pink-light text-brand-pink border border-brand-pink/20">
                 <CheckCircle2 className="w-3 h-3 text-brand-pink" />
                 {currentImageUrl.includes("cloudinary.com")
-                  ? "Cloudinary Asset"
+                  ? "Uploaded Image"
                   : "External Image URL"}
               </span>
 
@@ -435,29 +458,35 @@ export default function ProductSingleImageUploader({
             {/* Divider */}
             <div className="w-px bg-brand-sand/60 self-stretch" />
 
-            {/* URL Input + Apply */}
-            <form onSubmit={handleApplyPastedUrl} className="flex items-center gap-2 flex-1 min-w-0">
+            {/* URL Input + Apply (non-form container to avoid nested <form> inside modals) */}
+            <div className="flex items-center gap-2 flex-1 min-w-0">
               <div className="relative flex-1 min-w-0">
                 <LinkIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-brand-muted pointer-events-none" />
                 <input
-                  id="pasted_image_url"
                   type="url"
                   value={pastedUrl}
                   onChange={(e) => {
                     setPastedUrl(e.target.value);
                     setUrlValidationError(null);
                   }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleApplyPastedUrl();
+                    }
+                  }}
                   placeholder="Paste image URL..."
                   className="w-full pl-7 pr-3 py-2 bg-white border border-brand-sand/80 rounded-lg text-xs font-sans text-brand-navy placeholder-brand-muted focus:outline-none focus:border-brand-pink"
                 />
               </div>
               <button
-                type="submit"
+                type="button"
+                onClick={() => handleApplyPastedUrl()}
                 className="px-3 py-2 rounded-lg bg-brand-navy hover:bg-brand-navy-light text-white text-xs font-extrabold transition shrink-0"
               >
                 Apply
               </button>
-            </form>
+            </div>
           </div>
 
           {urlValidationError && (
@@ -482,13 +511,11 @@ export default function ProductSingleImageUploader({
           {/* Upload Progress Card (shown while uploading) */}
           {isUploading && selectedFile && (
             <div className="rounded-xl border border-brand-sand/80 bg-white p-3.5 space-y-2.5 shadow-2xs">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-brand-navy truncate">
                   <UploadCloud className="w-4 h-4 text-brand-pink shrink-0 animate-pulse" />
-                  <span className="truncate">{selectedFile.name}</span>
-                  <span className="font-mono text-[10px] text-brand-muted font-normal">
-                    ({(selectedFile.size / (1024 * 1024)).toFixed(2)} MB)
-                  </span>
+                  <span>Uploading...</span>
+                  <span className="truncate font-normal text-brand-muted">{selectedFile.name}</span>
                 </div>
                 <span className="font-bold text-brand-pink text-xs font-mono shrink-0">{uploadProgress}%</span>
               </div>

@@ -10,7 +10,13 @@ import {
   deleteProductImageAction,
   setPrimaryProductImageAction,
   cleanupOrphanedAssetAction,
+  getCloudinaryUploadSignatureAction,
 } from "@/app/admin/products/actions";
+import {
+  validateMediaFile,
+  prepareMediaFileForUpload,
+  ALLOWED_MIME_TYPES,
+} from "@/lib/utils/image-compression";
 import {
   validateImageInput,
 } from "@/lib/validation/image-url";
@@ -72,6 +78,7 @@ export default function ProductImagesManager({
   const [editUrl, setEditUrl] = useState("");
   const [editAltText, setEditAltText] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
+  const [isReplacingFile, setIsReplacingFile] = useState(false);
 
   // Delete Dialog State
   const [deletingImage, setDeletingImage] = useState<ProductImage | null>(null);
@@ -131,7 +138,7 @@ export default function ProductImagesManager({
       notifyParent(res.images);
       setStatusMessage({
         type: "success",
-        text: "Cloudinary media file uploaded and added to gallery!",
+        text: "Image uploaded and added to gallery!",
       });
     } else {
       setAddError(res.error || "Failed to record uploaded media in database.");
@@ -176,6 +183,84 @@ export default function ProductImagesManager({
     setEditUrl(img.image_url);
     setEditAltText(img.alt_text || "");
     setEditError(null);
+  }
+
+  // Replace an existing gallery image by uploading a new file directly to storage
+  async function handleReplaceImageFile(img: ProductImage, file: File) {
+    setEditError(null);
+    setStatusMessage(null);
+    setWarningMessage(null);
+
+    const validationErr = validateMediaFile(file);
+    if (validationErr) {
+      setEditError(validationErr);
+      return;
+    }
+
+    setIsReplacingFile(true);
+    try {
+      const fileToUpload = await prepareMediaFileForUpload(file);
+      const sigRes = await getCloudinaryUploadSignatureAction(productId);
+      if (!sigRes.success || !sigRes.params) {
+        throw new Error(sigRes.error || "Failed to obtain upload authorization.");
+      }
+
+      const { signature, timestamp, apiKey, cloudName, folder, publicId, tags } =
+        sigRes.params;
+
+      const formData = new FormData();
+      formData.append("file", fileToUpload);
+      formData.append("api_key", apiKey);
+      formData.append("timestamp", String(timestamp));
+      formData.append("signature", signature);
+      formData.append("folder", folder);
+      formData.append("public_id", publicId);
+      formData.append("tags", tags);
+
+      const uploadRes = await fetch(
+        `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+
+      if (!uploadRes.ok) {
+        const errData = await uploadRes.json().catch(() => null);
+        throw new Error(errData?.error?.message || "Image upload failed.");
+      }
+
+      const data = await uploadRes.json();
+      if (!data.secure_url || !data.public_id) {
+        throw new Error("Invalid response received from upload server.");
+      }
+
+      const updateRes = await updateProductImageAction(
+        img.id,
+        productId,
+        data.secure_url,
+        editAltText || img.alt_text || undefined,
+        data.public_id
+      );
+
+      if (updateRes.success && updateRes.images) {
+        notifyParent(updateRes.images);
+        setEditingImageId(null);
+        setFailedImageIds((prev) => ({ ...prev, [img.id]: false }));
+        setStatusMessage({
+          type: "success",
+          text: "Image replaced successfully!",
+        });
+      } else {
+        setEditError(updateRes.error || "Failed to replace image.");
+      }
+    } catch (err) {
+      setEditError(
+        err instanceof Error ? err.message : "Failed to upload replacement image."
+      );
+    } finally {
+      setIsReplacingFile(false);
+    }
   }
 
   // Save Inline Edit
@@ -286,7 +371,7 @@ export default function ProductImagesManager({
         setCleanupPublicId(null);
         setStatusMessage({
           type: "success",
-          text: `Cloudinary asset (${targetPublicId}) destroyed successfully.`,
+          text: "Unused image file cleaned up successfully.",
         });
       } else {
         setStatusMessage({
@@ -311,7 +396,7 @@ export default function ProductImagesManager({
             </span>
           </div>
           <p className="text-xs text-cocoa-600 mt-1">
-            Upload media via Cloudinary or link external image URLs. Position #1 is the primary storefront card photo.
+            Upload images directly or link external image URLs. Position #1 is the primary storefront card photo.
           </p>
         </div>
       </div>
@@ -356,7 +441,7 @@ export default function ProductImagesManager({
                   className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded bg-amber-200 text-amber-950 hover:bg-amber-300 transition-colors disabled:opacity-50"
                 >
                   {isPending && <Loader2 className="h-3 w-3 animate-spin" />}
-                  Retry Cloudinary Cleanup
+                  Retry Cleanup
                 </button>
               )}
             </div>
@@ -385,7 +470,7 @@ export default function ProductImagesManager({
             }`}
           >
             <UploadCloud className="h-3.5 w-3.5" />
-            Cloudinary Direct Upload
+            Upload Image
           </button>
           <button
             type="button"
@@ -654,19 +739,44 @@ export default function ProductImagesManager({
                               className="w-full rounded border border-cocoa-200 bg-parchment-surface px-2 py-1 text-xs text-cocoa-900 focus:border-gold-500 focus:outline-none"
                             />
                           </div>
-                          <div className="flex items-center gap-2 pt-1">
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <label className={`inline-flex items-center gap-1 rounded border border-cocoa-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-cocoa-800 hover:bg-parchment-hover transition-colors ${isReplacingFile || isPending ? "opacity-50 pointer-events-none" : "cursor-pointer"}`}>
+                              {isReplacingFile ? (
+                                <>
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  Uploading...
+                                </>
+                              ) : (
+                                <>
+                                  <UploadCloud className="h-3 w-3" />
+                                  Replace File
+                                </>
+                              )}
+                              <input
+                                type="file"
+                                accept={ALLOWED_MIME_TYPES.join(",")}
+                                disabled={isReplacingFile || isPending}
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  e.target.value = "";
+                                  if (f) handleReplaceImageFile(img, f);
+                                }}
+                              />
+                            </label>
                             <button
                               type="button"
                               onClick={() => handleSaveEdit(img)}
-                              disabled={isPending}
-                              className="inline-flex items-center gap-1 rounded bg-gold-600 px-2.5 py-1 text-[11px] font-semibold text-cocoa-950 focus:ring-1 focus:ring-gold-500 focus:outline-none"
+                              disabled={isPending || isReplacingFile}
+                              className="inline-flex items-center gap-1 rounded bg-gold-600 px-2.5 py-1 text-[11px] font-semibold text-cocoa-950 focus:ring-1 focus:ring-gold-500 focus:outline-none disabled:opacity-50"
                             >
                               <Check className="h-3 w-3" /> Save
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingImageId(null)}
-                              className="rounded border border-cocoa-200 px-2 py-1 text-[11px] text-cocoa-600 hover:bg-parchment-hover focus:outline-none"
+                              disabled={isReplacingFile}
+                              className="rounded border border-cocoa-200 px-2 py-1 text-[11px] text-cocoa-600 hover:bg-parchment-hover focus:outline-none disabled:opacity-50"
                             >
                               Cancel
                             </button>

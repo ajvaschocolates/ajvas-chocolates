@@ -469,6 +469,7 @@ export function isValidProductCloudinaryPublicId(
 export interface DestroyAssetResult {
   success: boolean;
   isExternal?: boolean;
+  result?: string;
   error?: string;
 }
 
@@ -492,7 +493,7 @@ export async function destroyCloudinaryAsset(
   if (!config) {
     return {
       success: false,
-      error: "Cloudinary credentials missing on server.",
+      error: "Media storage credentials missing on server.",
     };
   }
 
@@ -502,17 +503,18 @@ export async function destroyCloudinaryAsset(
     });
 
     if (res.result === "ok" || res.result === "not found") {
-      return { success: true };
+      return { success: true, result: res.result };
     }
 
     return {
       success: false,
-      error: `Cloudinary asset destruction returned: ${res.result}`,
+      result: res.result,
+      error: `Media asset deletion returned: ${res.result}`,
     };
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Cloudinary API call failed.",
+      error: err instanceof Error ? err.message : "Media deletion request failed.",
     };
   }
 }
@@ -549,55 +551,163 @@ export function isCloudinaryDeliveryUrl(
 /**
  * Safely extracts the canonical Cloudinary public_id from a Cloudinary URL or public ID string.
  * Strips transformations, version prefixes (/v1234567/), and file extensions.
- * Returns null if not a Cloudinary asset.
+ * Returns null for non-Cloudinary external URLs, local paths, data URLs, or empty values.
  */
 export function extractCloudinaryPublicId(urlOrPublicId: string): string | null {
   if (!urlOrPublicId || typeof urlOrPublicId !== "string") return null;
   const trimmed = urlOrPublicId.trim();
-  if (!trimmed || trimmed.startsWith("external_url_")) return null;
+  if (
+    !trimmed ||
+    trimmed.startsWith("external_url_") ||
+    trimmed.startsWith("data:") ||
+    trimmed.startsWith("/")
+  ) {
+    return null;
+  }
 
-  if (!trimmed.includes("cloudinary.com")) {
-    // Already a public ID (e.g., "ajvas_chocolates/products/123/img_1")
-    return trimmed.replace(/\.[^/.]+$/, "");
+  // If it looks like any URL (http://, https://, or another scheme), validate strictly as a Cloudinary delivery URL
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        return null;
+      }
+
+      const hostname = parsed.hostname.toLowerCase();
+      const configuredCloud = (
+        process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || ""
+      )
+        .trim()
+        .toLowerCase();
+
+      const isSharedDomain = hostname === "res.cloudinary.com";
+      const isCustomCloudDomain = configuredCloud
+        ? hostname === `${configuredCloud}.cloudinary.com`
+        : hostname.endsWith(".cloudinary.com");
+
+      if (!isSharedDomain && !isCustomCloudDomain) {
+        return null;
+      }
+
+      const pathname = parsed.pathname;
+      const uploadMarker = "/image/upload/";
+      const uploadIndex = pathname.indexOf(uploadMarker);
+      if (uploadIndex === -1) return null;
+
+      // If cloud name is configured, ensure we only match assets belonging to our account
+      if (configuredCloud && isSharedDomain) {
+        if (!pathname.toLowerCase().startsWith(`/${configuredCloud}/image/upload/`)) {
+          return null;
+        }
+      }
+
+      const afterUpload = pathname.substring(uploadIndex + uploadMarker.length);
+      const rawSegments = afterUpload.split("/").filter(Boolean);
+
+      let versionIndex = -1;
+      for (let i = 0; i < rawSegments.length; i++) {
+        if (/^v\d+$/.test(rawSegments[i])) {
+          const preceding = rawSegments.slice(0, i);
+          if (preceding.every((s) => isCloudinaryTransformationSegment(s))) {
+            versionIndex = i;
+            break;
+          }
+        }
+      }
+
+      let publicIdSegments: string[];
+      if (versionIndex !== -1) {
+        publicIdSegments = rawSegments.slice(versionIndex + 1);
+      } else {
+        let pastTransforms = false;
+        publicIdSegments = [];
+        for (const seg of rawSegments) {
+          if (!pastTransforms && isCloudinaryTransformationSegment(seg)) {
+            continue;
+          }
+          pastTransforms = true;
+          publicIdSegments.push(seg);
+        }
+      }
+
+      if (publicIdSegments.length === 0) return null;
+      const fullPathWithExt = publicIdSegments.join("/");
+      return decodeURIComponent(fullPathWithExt).replace(/\.[^/.]+$/, "");
+    } catch {
+      return null;
+    }
+  }
+
+  // Otherwise treat as a bare Cloudinary public_id (e.g., "ajvas_chocolates/products/123/img_1")
+  return trimmed.replace(/\.[^/.]+$/, "");
+}
+
+/**
+ * Destroys a Cloudinary asset using its stored public_id and/or delivery URL.
+ * If the stored public_id is not found (e.g., legacy synthetic IDs), falls back to
+ * destroying the public_id extracted directly from the delivery URL.
+ */
+export async function destroyCloudinaryAssetByUrlOrId(
+  publicId?: string | null,
+  imageUrl?: string | null
+): Promise<DestroyAssetResult> {
+  const primaryId = publicId ? extractCloudinaryPublicId(publicId) : null;
+  const urlId = imageUrl ? extractCloudinaryPublicId(imageUrl) : null;
+
+  if (!primaryId && !urlId) {
+    return { success: true, isExternal: true };
+  }
+
+  const firstTarget = primaryId || urlId!;
+  const firstRes = await destroyCloudinaryAsset(firstTarget);
+
+  if (
+    primaryId &&
+    urlId &&
+    primaryId !== urlId &&
+    (!firstRes.success || firstRes.result === "not found")
+  ) {
+    return await destroyCloudinaryAsset(urlId);
+  }
+
+  return firstRes;
+}
+
+/**
+ * Compares previous and next image identifiers for a record update.
+ * If the previous Cloudinary asset is no longer referenced (replaced or cleared),
+ * removes it from Cloudinary so free-tier storage is reclaimed immediately.
+ */
+export async function cleanupReplacedCloudinaryAsset(
+  oldPublicId?: string | null,
+  oldUrl?: string | null,
+  newPublicId?: string | null,
+  newUrl?: string | null
+): Promise<DestroyAssetResult> {
+  const oldResolvedId =
+    (oldUrl ? extractCloudinaryPublicId(oldUrl) : null) ||
+    (oldPublicId ? extractCloudinaryPublicId(oldPublicId) : null);
+
+  if (!oldResolvedId) {
+    return { success: true, isExternal: true };
+  }
+
+  const newResolvedId =
+    (newUrl ? extractCloudinaryPublicId(newUrl) : null) ||
+    (newPublicId ? extractCloudinaryPublicId(newPublicId) : null);
+
+  // If the exact same Cloudinary asset is still in use, do not delete it
+  if (newResolvedId && newResolvedId === oldResolvedId) {
+    return { success: true };
   }
 
   try {
-    const parsed = new URL(trimmed);
-    const pathname = parsed.pathname;
-    const uploadIndex = pathname.indexOf("/image/upload/");
-    if (uploadIndex === -1) return null;
-
-    const afterUpload = pathname.substring(uploadIndex + "/image/upload/".length);
-    const rawSegments = afterUpload.split("/").filter(Boolean);
-
-    let versionIndex = -1;
-    for (let i = 0; i < rawSegments.length; i++) {
-      if (/^v\d+$/.test(rawSegments[i])) {
-        versionIndex = i;
-        break;
-      }
-    }
-
-    let publicIdSegments: string[];
-    if (versionIndex !== -1) {
-      publicIdSegments = rawSegments.slice(versionIndex + 1);
-    } else {
-      let pastTransforms = false;
-      publicIdSegments = [];
-      for (const seg of rawSegments) {
-        if (!pastTransforms && isCloudinaryTransformationSegment(seg)) {
-          continue;
-        }
-        pastTransforms = true;
-        publicIdSegments.push(seg);
-      }
-    }
-
-    if (publicIdSegments.length === 0) return null;
-    const fullPathWithExt = publicIdSegments.join("/");
-    return decodeURIComponent(fullPathWithExt).replace(/\.[^/.]+$/, "");
-  } catch {
-    return null;
+    return await destroyCloudinaryAssetByUrlOrId(oldPublicId, oldUrl);
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to clean up previous image.",
+    };
   }
 }
 
