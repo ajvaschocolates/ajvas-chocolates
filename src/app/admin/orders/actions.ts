@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getAdminSession } from "@/lib/supabase/auth";
 import { revalidatePath } from "next/cache";
 import { ActiveOrderStatus, OrderStatus, ACTIVE_ORDER_STATUSES, Order } from "@/types/orders";
@@ -13,6 +14,13 @@ export interface OrderActionResult {
   error?: string;
   orderId?: string;
   newStatus?: OrderStatus;
+}
+
+export interface DeleteOrdersActionResult {
+  success: boolean;
+  error?: string;
+  deletedIds?: string[];
+  deletedCount?: number;
 }
 
 export interface OrdersForDateResult {
@@ -230,4 +238,124 @@ export async function updateOrderTrackingAction(
       error: err instanceof Error ? err.message : "Failed to update tracking info.",
     };
   }
+}
+
+/**
+ * Server Action to permanently delete one or more orders along with their
+ * dependent order_items and order_status_history records.
+ * Enforces strict admin authentication and authorization before executing.
+ */
+export async function deleteOrdersAction(
+  orderIds: string[]
+): Promise<DeleteOrdersActionResult> {
+  const { user, isAdmin } = await getAdminSession();
+  if (!user || !isAdmin) {
+    return { success: false, error: "Unauthorized: Admin privileges required." };
+  }
+
+  if (!Array.isArray(orderIds) || orderIds.length === 0) {
+    return { success: false, error: "At least one order ID is required." };
+  }
+
+  const uniqueIds = Array.from(
+    new Set(
+      orderIds
+        .filter((id): id is string => typeof id === "string")
+        .map((id) => id.trim())
+        .filter(Boolean)
+    )
+  );
+
+  if (uniqueIds.length === 0) {
+    return { success: false, error: "No valid order IDs provided." };
+  }
+
+  try {
+    // Use service role client after verifying admin session so RLS policies
+    // without explicit DELETE rules on order child tables do not block admins.
+    let supabase;
+    try {
+      supabase = createServiceRoleClient();
+    } catch {
+      supabase = await createClient();
+    }
+
+    // 1. Delete dependent status history records
+    const { error: historyErr } = await supabase
+      .from("order_status_history")
+      .delete()
+      .in("order_id", uniqueIds);
+
+    if (historyErr) {
+      return {
+        success: false,
+        error: `Failed to remove order status history: ${historyErr.message}`,
+      };
+    }
+
+    // 2. Delete dependent order items
+    const { error: itemsErr } = await supabase
+      .from("order_items")
+      .delete()
+      .in("order_id", uniqueIds);
+
+    if (itemsErr) {
+      return {
+        success: false,
+        error: `Failed to remove order items: ${itemsErr.message}`,
+      };
+    }
+
+    // 3. Delete order records and return deleted IDs
+    const { data: deletedRows, error: deleteErr } = await supabase
+      .from("orders")
+      .delete()
+      .in("id", uniqueIds)
+      .select("id");
+
+    if (deleteErr) {
+      return {
+        success: false,
+        error: `Failed to delete order(s): ${deleteErr.message}`,
+      };
+    }
+
+    const deletedIds = (deletedRows || []).map((row) => String(row.id));
+
+    if (deletedIds.length === 0) {
+      return {
+        success: false,
+        error: "No matching orders were found or deleted. They may have already been removed.",
+      };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/orders");
+    for (const id of deletedIds) {
+      revalidatePath(`/admin/orders/${id}`);
+    }
+
+    return {
+      success: true,
+      deletedIds,
+      deletedCount: deletedIds.length,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to delete order(s).",
+    };
+  }
+}
+
+/**
+ * Convenience wrapper for deleting a single order by ID.
+ */
+export async function deleteOrderAction(
+  orderId: string
+): Promise<DeleteOrdersActionResult> {
+  if (!orderId) {
+    return { success: false, error: "Order ID is required." };
+  }
+  return deleteOrdersAction([orderId]);
 }

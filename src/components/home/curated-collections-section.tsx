@@ -8,6 +8,7 @@ import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/context/cart-context";
 import { formatINR } from "@/lib/utils";
+import { HomeReveal, HomeStagger, HomeStaggerItem } from "@/components/home/home-motion";
 
 export interface CuratedCollectionsSectionProps {
   products: Product[];
@@ -252,7 +253,7 @@ export function CuratedCollectionsSection({
     <section className="w-full bg-black py-8 sm:py-16 lg:py-16" id="best-sellers">
       <Container>
         {/* Section Header */}
-        <div className="mb-8 sm:mb-10">
+        <HomeReveal distance={16} className="mb-8 sm:mb-10">
           <h2 className="font-heading text-3xl sm:text-4xl text-[#faf4f0]">
             Best Selling{" "}
             <span className="font-heading font-normal text-amber-200">Products</span>
@@ -260,23 +261,38 @@ export function CuratedCollectionsSection({
           <p className="font-subtitle text-xs sm:text-xl text-[#ffffe3] mt-2 font-normal tracking-wide">
             Our customers&apos; favourite chocolates, loved for their taste and quality.
           </p>
-        </div>
+        </HomeReveal>
 
         {/* Desktop: promo tile + 3 products in one row. Mobile: promo on top, 2x2 products */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-          <PromoTile image={promoImage} />
+        <HomeStagger
+          staggerDelay={0.07}
+          className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5"
+        >
+          <HomeStaggerItem
+            distance={18}
+            className="col-span-2 lg:col-span-1 flex"
+          >
+            <div className="w-full flex [&>div]:w-full">
+              <PromoTile image={promoImage} />
+            </div>
+          </HomeStaggerItem>
           {displayProducts.map((product, idx) => (
-            <ProductCard
+            <HomeStaggerItem
               key={product.id}
-              product={product}
-              badgeText={badges[idx]}
+              distance={18}
               className={idx === 3 ? "lg:hidden" : ""}
-            />
+            >
+              <ProductCard
+                product={product}
+                badgeText={badges[idx]}
+                className="h-full"
+              />
+            </HomeStaggerItem>
           ))}
-        </div>
+        </HomeStagger>
 
         {/* Bottom Center "View All Products" Button */}
-        <div className="mt-8 sm:mt-10 flex justify-center">
+        <HomeReveal distance={14} delay={0.12} className="mt-8 sm:mt-10 flex justify-center">
           <Link href="/shop" className="inline-flex justify-center">
             <Button
               variant="primary"
@@ -286,7 +302,7 @@ export function CuratedCollectionsSection({
               <span>View All Products</span>
             </Button>
           </Link>
-        </div>
+        </HomeReveal>
       </Container>
     </section>
   );
