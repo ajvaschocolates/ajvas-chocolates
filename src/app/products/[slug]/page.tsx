@@ -3,19 +3,31 @@ import { notFound } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { ProductDetailView } from "@/components/pdp/product-detail-view";
-import { getProductBySlugResult, getRelatedProducts } from "@/lib/supabase/catalog";
+import {
+  getActiveCategories,
+  getProductBySlugResult,
+  getRelatedProducts,
+} from "@/lib/supabase/catalog";
 import { getGiftPurposeConfig } from "@/lib/supabase/gift-purposes";
-import { SITE_URL, BRAND_NAME, DEFAULT_OG_IMAGE, truncateDescription, slugifyCategoryName } from "@/lib/seo";
+import {
+  SITE_URL,
+  BRAND_NAME,
+  DEFAULT_OG_IMAGE,
+  truncateDescription,
+  slugifyCategoryName,
+  getPriceValidUntilDate,
+} from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
 
 export const revalidate = 60;
-
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
   const productRes = await getProductBySlugResult(slug);
 
@@ -23,6 +35,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     return {
       title: "Product Not Found",
       description: "The requested chocolate confection could not be found.",
+      robots: { index: false, follow: false },
     };
   }
 
@@ -30,17 +43,19 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const rawDescription =
     product.description && product.description.trim().length > 0
       ? product.description
-      : `Explore ${product.name}${product.category?.name ? ` in ${product.category.name}` : ""}, curated with precision for celebrations and artisanal chocolate gifting. Pan-India courier delivery.`;
+      : `Buy ${product.name}${product.category?.name ? ` (${product.category.name})` : ""} online from ${BRAND_NAME}, Vatakara. Handcrafted chocolate gifting with Kerala & pan-India courier delivery.`;
   const description = truncateDescription(rawDescription, 155);
 
   const productUrl = `${SITE_URL}/products/${product.slug}`;
   const primaryImage = product.images?.[0]?.image_url || DEFAULT_OG_IMAGE;
-  const pageTitle = product.category?.name
-    ? `${product.name} — ${product.category.name} | ${BRAND_NAME}`
-    : `${product.name} | ${BRAND_NAME}`;
+  // Note: Root layout applies template `%s | AJVAS Chocolates`, so keep `title` brand-free to avoid duplicate brand names
+  const shortTitle = product.category?.name
+    ? `${product.name} — ${product.category.name}`
+    : product.name;
+  const socialTitle = `${shortTitle} | ${BRAND_NAME}`;
 
   return {
-    title: pageTitle,
+    title: shortTitle,
     description,
     alternates: {
       canonical: productUrl,
@@ -50,7 +65,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
       locale: "en_IN",
       url: productUrl,
       siteName: BRAND_NAME,
-      title: pageTitle,
+      title: socialTitle,
       description,
       images: [
         {
@@ -61,7 +76,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     },
     twitter: {
       card: "summary_large_image",
-      title: pageTitle,
+      title: socialTitle,
       description,
       images: [primaryImage],
     },
@@ -97,29 +112,80 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   let finalPrice = product.price;
   if (product.discount_type === "percentage" && product.discount_value > 0) {
-    finalPrice = Math.max(0, product.price - (product.price * product.discount_value) / 100);
+    finalPrice = Math.max(
+      0,
+      product.price - (product.price * product.discount_value) / 100
+    );
   } else if (product.discount_type === "fixed" && product.discount_value > 0) {
     finalPrice = Math.max(0, product.price - product.discount_value);
   }
+
+  const schemaDescription =
+    product.description && product.description.trim().length > 0
+      ? product.description.trim()
+      : `Handcrafted ${product.name}${product.category?.name ? ` from our ${product.category.name} collection` : ""} by ${BRAND_NAME}, Vatakara, Kerala. Personalized chocolate gift hampers delivered across India.`;
 
   const productSchema = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    description: product.description || undefined,
+    sku: product.slug,
+    url: productUrl,
+    description: schemaDescription,
     image: imageUrls,
+    ...(product.category?.name ? { category: product.category.name } : {}),
     brand: {
       "@type": "Brand",
       name: BRAND_NAME,
     },
     offers: {
       "@type": "Offer",
-      price: finalPrice,
+      price: Number(finalPrice.toFixed(2)),
       priceCurrency: "INR",
       availability: availabilityUrl,
+      itemCondition: "https://schema.org/NewCondition",
+      priceValidUntil: getPriceValidUntilDate(),
       url: productUrl,
+      seller: {
+        "@type": "Organization",
+        name: BRAND_NAME,
+        url: SITE_URL,
+      },
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingDestination: {
+          "@type": "DefinedRegion",
+          addressCountry: "IN",
+        },
+        deliveryTime: {
+          "@type": "ShippingDeliveryTime",
+          handlingTime: {
+            "@type": "QuantitativeValue",
+            minValue: 1,
+            maxValue: 2,
+            unitCode: "DAY",
+          },
+          transitTime: {
+            "@type": "QuantitativeValue",
+            minValue: 1,
+            maxValue: 7,
+            unitCode: "DAY",
+          },
+        },
+      },
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "IN",
+        returnPolicyCategory:
+          "https://schema.org/MerchantReturnFiniteReturnWindow",
+        merchantReturnDays: 2,
+        returnMethod: "https://schema.org/ReturnByMail",
+        returnFees: "https://schema.org/FreeReturn",
+      },
     },
-    ...(product.show_weight !== false && product.weight_grams && product.weight_grams > 0
+    ...(product.show_weight !== false &&
+    product.weight_grams &&
+    product.weight_grams > 0
       ? {
           weight: {
             "@type": "QuantitativeValue",
@@ -173,9 +239,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
     itemListElement: breadcrumbItems,
   };
 
-  const [relatedProducts, giftPurposeConfig] = await Promise.all([
+  const [relatedProducts, giftPurposeConfig, categories] = await Promise.all([
     getRelatedProducts(product.id, product.category_id, 3),
     getGiftPurposeConfig(),
+    getActiveCategories(),
   ]);
 
   return (
@@ -189,7 +256,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           giftPurposeConfig={giftPurposeConfig}
         />
       </main>
-      <Footer />
+      <Footer categories={categories} />
     </div>
   );
 }

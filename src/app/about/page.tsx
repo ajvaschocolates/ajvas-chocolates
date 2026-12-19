@@ -3,16 +3,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getPageSections } from "@/lib/supabase/page-sections";
-
+import { getActiveCategories } from "@/lib/supabase/catalog";
 import { SITE_URL, BRAND_NAME, DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "About Us",
+  title: "About Us — Artisanal Chocolate Shop in Vatakara, Kerala",
   description:
-    "Discover the story behind AJVAS Chocolates — curated confections and luxury gift hampers crafted for life's sweetest celebrations.",
+    "Discover the story behind AJVAS Chocolates in Vatakara, Kerala — handcrafted chocolates, luxury gift hampers, and online chocolate gifting delivered across India.",
   alternates: {
     canonical: `${SITE_URL}/about`,
   },
@@ -21,23 +22,25 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: `${SITE_URL}/about`,
     siteName: BRAND_NAME,
-    title: `About Us | ${BRAND_NAME}`,
+    title: `About Us — Artisanal Chocolate Shop in Vatakara | ${BRAND_NAME}`,
     description:
-      "Discover the story behind AJVAS Chocolates — curated confections and luxury gift hampers crafted for life's sweetest celebrations.",
-    images: [{ url: DEFAULT_OG_IMAGE }],
+      "Discover the story behind AJVAS Chocolates in Vatakara, Kerala — handcrafted chocolates, luxury gift hampers, and online chocolate gifting delivered across India.",
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `About Us | ${BRAND_NAME}`,
+    title: `About Us — Artisanal Chocolate Shop in Vatakara | ${BRAND_NAME}`,
     description:
-      "Discover the story behind AJVAS Chocolates — curated confections and luxury gift hampers crafted for life's sweetest celebrations.",
+      "Discover the story behind AJVAS Chocolates in Vatakara, Kerala — handcrafted chocolates, luxury gift hampers, and online chocolate gifting delivered across India.",
     images: [DEFAULT_OG_IMAGE],
   },
 };
 
-
 export default async function AboutPage() {
-  const sections = await getPageSections("about");
+  const [sections, categories] = await Promise.all([
+    getPageSections("about"),
+    getActiveCategories(),
+  ]);
 
   const quoteSection = sections.find(
     (s) =>
@@ -46,8 +49,27 @@ export default async function AboutPage() {
   );
   const generalSections = sections.filter((s) => s.id !== quoteSection?.id);
 
+  const aboutSchema = {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: `About ${BRAND_NAME}`,
+    url: `${SITE_URL}/about`,
+    description:
+      "Learn about AJVAS Chocolates, a handcrafted chocolate shop in Vatakara (Vadakara), Kerala crafting luxury chocolate gift hampers for pan-India delivery.",
+  };
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "About Us", item: `${SITE_URL}/about` },
+    ],
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-[#120805] text-[#faf4f0]">
+      <JsonLd data={[aboutSchema, breadcrumbSchema]} />
       <Header />
 
       <main className="flex-1 pt-24 sm:pt-28 pb-16 sm:pb-20 lg:pb-24">
@@ -56,21 +78,22 @@ export default async function AboutPage() {
           <section className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
             <div>
               <span className="mb-3 block font-sans text-xs font-semibold uppercase tracking-widest text-[#fb0b88]">
-                Our Story
+                Our Story • Vatakara, Kerala
               </span>
               <h1 className="mb-5 font-pally text-3xl sm:text-4xl leading-tight text-[#faf4f0]">
                 About AJVAS Chocolates
               </h1>
               <p className="max-w-lg font-sans text-sm leading-relaxed text-[#d0c4b8]/80">
-                Born from a passion for artisanal craftsmanship and thoughtful gifting, AJVAS
-                Chocolates is where every piece tells a story.
+                Born in Vatakara, Kozhikode from a passion for artisanal craftsmanship and
+                thoughtful gifting, AJVAS Chocolates crafts luxury chocolate gift hampers and
+                handcrafted confections delivered across Kerala and India.
               </p>
             </div>
 
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-sm bg-[#1f110c]">
               <Image
                 src="/about-image.jpeg"
-                alt="AJVAS Chocolates gift hampers"
+                alt="AJVAS Chocolates luxury gift hampers crafted in Vatakara, Kerala"
                 fill
                 priority
                 sizes="(min-width: 1024px) 50vw, 100vw"
@@ -105,17 +128,25 @@ export default async function AboutPage() {
                 &ldquo;{quoteSection.content}&rdquo;
               </blockquote>
             ) : null}
-            <Link
-              href="/shop"
-              className="mt-8 inline-block rounded-sm bg-[#fb0b88] px-8 py-3.5 font-sans text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#d90974]"
-            >
-              Shop Now
-            </Link>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <Link
+                href="/shop"
+                className="inline-block rounded-sm bg-[#fb0b88] px-8 py-3.5 font-sans text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#d90974]"
+              >
+                Shop Now
+              </Link>
+              <Link
+                href="/chocolate-shop-vatakara"
+                className="inline-block rounded-sm border border-amber-200/30 px-7 py-3.5 font-sans text-xs font-semibold uppercase tracking-[0.16em] text-amber-200 transition-colors hover:border-[#fb0b88] hover:text-white"
+              >
+                Vatakara Chocolate Shop
+              </Link>
+            </div>
           </section>
         </div>
       </main>
 
-      <Footer />
+      <Footer categories={categories} />
     </div>
   );
 }
