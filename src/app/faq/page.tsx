@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { Container } from "@/components/ui/container";
 import { getPageSections } from "@/lib/supabase/page-sections";
+import { getActiveCategories } from "@/lib/supabase/catalog";
 import { SITE_URL, BRAND_NAME, DEFAULT_OG_IMAGE } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Frequently Asked Questions",
+  title: "FAQ — Online Chocolate Delivery & Gift Hampers",
   description:
-    "Frequently asked questions about AJVAS Chocolates — orders, delivery, gifting, and storage guidance.",
+    "Frequently asked questions about ordering chocolates online from AJVAS Chocolates, Vatakara — custom gift hampers, Kerala & pan-India courier delivery, and storage care.",
   alternates: {
     canonical: `${SITE_URL}/faq`,
   },
@@ -20,22 +22,39 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: `${SITE_URL}/faq`,
     siteName: BRAND_NAME,
-    title: `Frequently Asked Questions | ${BRAND_NAME}`,
+    title: `FAQ — Online Chocolate Delivery & Gift Hampers | ${BRAND_NAME}`,
     description:
-      "Frequently asked questions about AJVAS Chocolates — orders, delivery, gifting, and storage guidance.",
-    images: [{ url: DEFAULT_OG_IMAGE }],
+      "Frequently asked questions about ordering chocolates online from AJVAS Chocolates, Vatakara — custom gift hampers, Kerala & pan-India courier delivery, and storage care.",
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `Frequently Asked Questions | ${BRAND_NAME}`,
+    title: `FAQ — Online Chocolate Delivery & Gift Hampers | ${BRAND_NAME}`,
     description:
-      "Frequently asked questions about AJVAS Chocolates — orders, delivery, gifting, and storage guidance.",
+      "Frequently asked questions about ordering chocolates online from AJVAS Chocolates, Vatakara — custom gift hampers, Kerala & pan-India courier delivery, and storage care.",
     images: [DEFAULT_OG_IMAGE],
   },
 };
 
 export default async function FAQPage() {
-  const sections = await getPageSections("faq");
+  const [sections, categories] = await Promise.all([
+    getPageSections("faq"),
+    getActiveCategories(),
+  ]);
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Frequently Asked Questions",
+        item: `${SITE_URL}/faq`,
+      },
+    ],
+  };
 
   const faqSchema =
     sections.length > 0
@@ -53,10 +72,12 @@ export default async function FAQPage() {
         }
       : null;
 
+  const schemas: Array<Record<string, unknown>> = [breadcrumbSchema];
+  if (faqSchema) schemas.push(faqSchema);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#120805] text-[#faf4f0]">
-      {faqSchema && <JsonLd data={faqSchema} />}
+      <JsonLd data={schemas} />
       <Header />
       <main className="flex-1 pt-24 sm:pt-28 pb-16 sm:pb-20">
         <Container>
@@ -69,7 +90,9 @@ export default async function FAQPage() {
             </h1>
             <p className="font-sans text-sm text-[#d0c4b8]/80 leading-relaxed mb-10">
               Can&apos;t find an answer here? Reach out to us on{" "}
-              <a href="/contact" className="text-[#fb0b88] hover:underline">our contact page</a>{" "}
+              <Link href="/contact" className="text-[#fb0b88] hover:underline">
+                our contact page
+              </Link>{" "}
               and we&apos;ll be happy to help.
             </p>
 
@@ -77,18 +100,24 @@ export default async function FAQPage() {
               <div className="space-y-3">
                 {sections.map((item) => (
                   <div key={item.id} className="bg-[#1f110c] rounded-sm p-5">
-                    <h2 className="font-pally text-base text-[#faf4f0] mb-2">{item.title}</h2>
-                    <p className="font-sans text-xs text-[#d0c4b8]/80 leading-relaxed">{item.content}</p>
+                    <h2 className="font-pally text-base text-[#faf4f0] mb-2">
+                      {item.title}
+                    </h2>
+                    <p className="font-sans text-xs text-[#d0c4b8]/80 leading-relaxed">
+                      {item.content}
+                    </p>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="font-sans text-sm text-[#d0c4b8]/60">Content coming soon.</p>
+              <p className="font-sans text-sm text-[#d0c4b8]/60">
+                Content coming soon.
+              </p>
             )}
           </div>
         </Container>
       </main>
-      <Footer />
+      <Footer categories={categories} />
     </div>
   );
 }

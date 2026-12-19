@@ -28,9 +28,10 @@ export interface HeaderProps {
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "Shop", href: "/shop" },
-  { label: "Collections", href: "/shop" },
+  { label: "Chocolate Gifting", href: "/chocolate-gifting" },
   { label: "Occasions", href: "/#occasions" },
-  { label: "Our Story", href: "/#story" },
+  { label: "Our Story", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ];
 
 // Fallback suggestions – replace with real product names via the `suggestions` prop

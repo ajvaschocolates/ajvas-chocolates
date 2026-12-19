@@ -7,8 +7,17 @@ import { Footer } from "@/components/layout/footer";
 import { Container } from "@/components/ui/container";
 import { ProductCard } from "@/components/ui/product-card";
 import { JsonLd } from "@/components/seo/json-ld";
-import { getCategoryBySlug, getProductsByCategoryId } from "@/lib/supabase/catalog";
-import { SITE_URL, BRAND_NAME, DEFAULT_OG_IMAGE, truncateDescription } from "@/lib/seo";
+import {
+  getActiveCategories,
+  getCategoryBySlug,
+  getProductsByCategoryId,
+} from "@/lib/supabase/catalog";
+import {
+  SITE_URL,
+  BRAND_NAME,
+  DEFAULT_OG_IMAGE,
+  truncateDescription,
+} from "@/lib/seo";
 
 export const revalidate = 60;
 
@@ -16,26 +25,29 @@ interface CategoryPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params;
   const category = await getCategoryBySlug(slug);
 
   if (!category) {
     return {
       title: "Category Not Found",
-      description: "The requested category could not be found.",
+      description: "The requested chocolate category could not be found.",
+      robots: { index: false, follow: false },
     };
   }
 
   const categoryUrl = `${SITE_URL}/shop/${slug}`;
   const description = truncateDescription(
-    `Explore luxury ${category.name} curated by ${BRAND_NAME}. Premium artisanal chocolates and gift hampers delivered across India.`,
+    `Shop luxury ${category.name} online at ${BRAND_NAME}, Vatakara, Kerala. Handcrafted chocolate gift hampers and personalized online chocolate gifting delivered across India.`,
     155
   );
   const ogImage = category.image_url?.trim() || DEFAULT_OG_IMAGE;
 
   return {
-    title: `${category.name} | Premium Chocolate Gifts`,
+    title: `${category.name} — Online Chocolate Gift Hampers`,
     description,
     alternates: {
       canonical: categoryUrl,
@@ -45,7 +57,7 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
       locale: "en_IN",
       url: categoryUrl,
       siteName: BRAND_NAME,
-      title: `${category.name} | ${BRAND_NAME}`,
+      title: `${category.name} — Online Chocolate Gift Hampers | ${BRAND_NAME}`,
       description,
       images: [
         {
@@ -56,7 +68,7 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
     },
     twitter: {
       card: "summary_large_image",
-      title: `${category.name} | ${BRAND_NAME}`,
+      title: `${category.name} — Online Chocolate Gift Hampers | ${BRAND_NAME}`,
       description,
       images: [ogImage],
     },
@@ -65,7 +77,10 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
 
 export default async function CategoryPage({ params }: CategoryPageProps) {
   const { slug } = await params;
-  const category = await getCategoryBySlug(slug);
+  const [category, allCategories] = await Promise.all([
+    getCategoryBySlug(slug),
+    getActiveCategories(),
+  ]);
 
   if (!category) {
     notFound();
@@ -101,17 +116,23 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
     itemListElement: breadcrumbItems,
   };
 
-  const itemListSchema = {
+  const collectionPageSchema = {
     "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: category.name,
-    numberOfItems: products.length,
-    itemListElement: products.map((product, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      url: `${SITE_URL}/products/${product.slug}`,
-      name: product.name,
-    })),
+    "@type": "CollectionPage",
+    name: `${category.name} — ${BRAND_NAME}`,
+    url: categoryUrl,
+    description: `Explore handcrafted ${category.name} and luxury chocolate gift hampers delivered across Kerala and India.`,
+    mainEntity: {
+      "@type": "ItemList",
+      name: category.name,
+      numberOfItems: products.length,
+      itemListElement: products.map((product, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        url: `${SITE_URL}/products/${product.slug}`,
+        name: product.name,
+      })),
+    },
   };
 
   const crumbLink =
@@ -119,9 +140,9 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#120805] text-[#faf4f0]">
-      <JsonLd data={[breadcrumbSchema, itemListSchema]} />
+      <JsonLd data={[breadcrumbSchema, collectionPageSchema]} />
       <Header />
-      <main id="main-content" className="flex-1 py-8 sm:py-12 lg:py-14">
+      <main id="main-content" className="flex-1 pt-24 sm:pt-28 pb-12 lg:pb-16">
         <Container>
           {/* Breadcrumb Navigation */}
           <nav aria-label="Breadcrumb" className="mb-6 sm:mb-8">
@@ -157,7 +178,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
               {category.name}
             </h1>
             <p className="mt-3 font-sans text-sm sm:text-base text-[#d0c4b8]/90 leading-relaxed">
-              Discover our collection of handcrafted {category.name.toLowerCase()}. Curated with artisanal chocolates and elegant presentation for celebrations and thoughtful gifting across India.
+              Discover our collection of handcrafted {category.name.toLowerCase()} from AJVAS Chocolates, Vatakara. Curated with artisanal chocolates and elegant presentation for celebrations and online chocolate gifting across Kerala and India.
             </p>
           </div>
 
@@ -183,7 +204,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
           )}
         </Container>
       </main>
-      <Footer />
+      <Footer categories={allCategories} />
     </div>
   );
 }

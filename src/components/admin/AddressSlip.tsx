@@ -150,7 +150,7 @@ export default function AddressSlip({
         {/* Sender Return Origin */}
         <div className="text-right text-[7px] text-neutral-500 leading-tight">
           <div className="font-semibold text-neutral-800">SENDER: AJVAS CHOCOLATES</div>
-          <div>ajvaschocolates.com</div>
+          <div>www.ajvaschocolates.in</div>
         </div>
       </div>
     </div>
