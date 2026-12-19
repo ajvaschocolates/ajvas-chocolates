@@ -19,10 +19,10 @@ import { JsonLd } from "@/components/seo/json-ld";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "AJVAS Chocolates | Online Chocolate Store & Gift Hampers, Vatakara",
+    absolute: "AJVAS Chocolates | Online Chocolate Store & Gift Hampers, Vengara",
   },
   description:
-    "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vatakara, Kerala. Custom online chocolate gifting with fast Kerala & pan-India delivery.",
+    "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Custom online chocolate gifting with fast pan-India delivery.",
   alternates: {
     canonical: SITE_URL,
   },
@@ -33,13 +33,13 @@ export const metadata: Metadata = {
     siteName: BRAND_NAME,
     title: "AJVAS Chocolates | Online Chocolate Store & Luxury Gift Hampers",
     description:
-      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vatakara, Kerala. Personalized online chocolate gifting delivered across India.",
+      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Personalized online chocolate gifting delivered across India.",
     images: [
       {
         url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "AJVAS Chocolates — Online Chocolate Store & Luxury Gift Hampers, Vatakara, India",
+        alt: "AJVAS Chocolates — Online Chocolate Store & Luxury Gift Hampers, Vengara, Kerala",
       },
     ],
   },
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "AJVAS Chocolates | Online Chocolate Store & Luxury Gift Hampers",
     description:
-      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vatakara, Kerala. Personalized online chocolate gifting delivered across India.",
+      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Personalized online chocolate gifting delivered across India.",
     images: [DEFAULT_OG_IMAGE],
   },
 };

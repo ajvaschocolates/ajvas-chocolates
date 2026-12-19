@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: `${BRAND_NAME} — Online Chocolate Store & Gift Hampers`,
     short_name: BRAND_NAME,
     description:
-      "Shop handcrafted chocolates, luxury chocolate gift hampers, and personalized online chocolate gifting from AJVAS Chocolates, Vatakara. Fast Kerala & pan-India delivery.",
+      "Shop handcrafted chocolates, luxury chocolate gift hampers, and personalized online chocolate gifting from AJVAS Chocolates, Vengara, Malappuram. Fast Kerala & pan-India delivery.",
     start_url: "/",
     display: "standalone",
     background_color: "#120805",

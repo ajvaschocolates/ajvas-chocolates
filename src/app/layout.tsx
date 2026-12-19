@@ -44,11 +44,11 @@ const googleSiteVerification =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "AJVAS Chocolates | Online Chocolate Store & Gift Hampers, Vatakara",
+    default: "AJVAS Chocolates | Online Chocolate Store & Gift Hampers, Vengara",
     template: "%s | AJVAS Chocolates",
   },
   description:
-    "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vatakara, Kerala. Custom online chocolate gifting with fast Kerala & pan-India delivery.",
+    "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Custom online chocolate gifting with fast pan-India delivery.",
   keywords: PRIMARY_SEO_KEYWORDS,
   authors: [{ name: BRAND_NAME, url: SITE_URL }],
   creator: BRAND_NAME,
@@ -82,13 +82,13 @@ export const metadata: Metadata = {
     siteName: BRAND_NAME,
     title: "AJVAS Chocolates | Online Chocolate Store & Luxury Gift Hampers",
     description:
-      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vatakara, Kerala. Personalized online chocolate gifting delivered across India.",
+      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Personalized online chocolate gifting delivered across India.",
     images: [
       {
         url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "AJVAS Chocolates — Online Chocolate Store & Luxury Gift Hampers, Vatakara, India",
+        alt: "AJVAS Chocolates — Online Chocolate Store & Luxury Gift Hampers, Vengara, Kerala",
       },
     ],
   },
@@ -96,7 +96,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "AJVAS Chocolates | Online Chocolate Store & Luxury Gift Hampers",
     description:
-      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vatakara, Kerala. Personalized online chocolate gifting delivered across India.",
+      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Personalized online chocolate gifting delivered across India.",
     images: [DEFAULT_OG_IMAGE],
   },
   icons: {
@@ -130,7 +130,7 @@ export default function RootLayout({
     },
     image: DEFAULT_OG_IMAGE,
     description:
-      "AJVAS Chocolates is a premium online chocolate store and chocolate shop in Vatakara, Kerala offering luxury chocolate gift hampers and personalized online chocolate gifting across India.",
+      "AJVAS Chocolates is a premium online chocolate store and chocolate shop in Vengara, Malappuram, Kerala offering luxury chocolate gift hampers and personalized online chocolate gifting across India.",
     ...(BUSINESS_INFO.email ? { email: BUSINESS_INFO.email } : {}),
     ...(BUSINESS_INFO.telephone ? { telephone: BUSINESS_INFO.telephone } : {}),
     ...(BUSINESS_INFO.socialProfiles.length > 0
@@ -143,12 +143,12 @@ export default function RootLayout({
     "@type": "Store",
     "@id": `${SITE_URL}/#store`,
     name: BRAND_NAME,
-    alternateName: "AJVAS Chocolates Shop Vatakara",
+    alternateName: "AJVAS Chocolates Shop Vengara",
     url: SITE_URL,
     image: DEFAULT_OG_IMAGE,
     logo: BRAND_LOGO_URL,
     description:
-      "Handcrafted chocolates, luxury chocolate gift hampers, keepsake boxes, and custom online chocolate gifting from Vatakara (Vadakara), Kozhikode, Kerala with fast pan-India courier delivery.",
+      "Handcrafted chocolates, luxury chocolate gift hampers, keepsake boxes, and custom online chocolate gifting from Vengara, Malappuram, Kerala with fast pan-India courier delivery.",
     priceRange: BUSINESS_INFO.priceRange,
     currenciesAccepted: BUSINESS_INFO.currenciesAccepted,
     paymentAccepted: BUSINESS_INFO.paymentAccepted,
@@ -163,9 +163,10 @@ export default function RootLayout({
       addressCountry: BUSINESS_INFO.country,
     },
     areaServed: [
-      { "@type": "City", name: "Vatakara" },
-      { "@type": "City", name: "Vadakara" },
-      { "@type": "City", name: "Kozhikode" },
+      { "@type": "City", name: "Vengara" },
+      { "@type": "City", name: "Malappuram" },
+      { "@type": "City", name: "Kottakkal" },
+      { "@type": "City", name: "Tirurangadi" },
       { "@type": "State", name: "Kerala" },
       { "@type": "Country", name: "India" },
     ],

@@ -48,7 +48,7 @@ const footerSections = [
     title: "Company",
     links: [
       { label: "About Us", href: "/about" },
-      { label: "Vatakara Chocolate Shop", href: "/chocolate-shop-vatakara" },
+      { label: "Vengara Chocolate Shop", href: "/chocolate-shop-vengara" },
       { label: "Contact Us", href: "/contact" },
       { label: "Shipping & Delivery", href: "/shipping-delivery" },
       { label: "Refund & Returns", href: "/refund-returns" },
@@ -206,7 +206,7 @@ export function Footer({ categories: propCategories }: FooterProps = {}) {
                 <BrandLogo size="md" />
               </Link>
               <p className="font-sans text-xs text-[#d0c4b8]/80 max-w-sm leading-relaxed mt-1">
-                Handcrafted chocolates &amp; luxury gift hampers from Vatakara, Kerala. Delivered with love across India.
+                Handcrafted chocolates &amp; luxury gift hampers from Vengara, Malappuram, Kerala. Delivered with love across India.
               </p>
               <SocialIcons />
             </div>
@@ -272,7 +272,7 @@ export function Footer({ categories: propCategories }: FooterProps = {}) {
                 <BrandLogo size="md" />
               </Link>
               <p className="font-sans text-xs text-[#d0c4b8]/80 leading-relaxed">
-                Handcrafted chocolates &amp; luxury gift hampers from Vatakara, Kerala. Delivered with love across India.
+                Handcrafted chocolates &amp; luxury gift hampers from Vengara, Malappuram, Kerala. Delivered with love across India.
               </p>
               <SocialIcons />
             </div>

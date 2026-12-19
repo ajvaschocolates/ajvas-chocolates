@@ -14,7 +14,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Chocolates Online Store & Luxury Gift Hampers",
   description:
-    "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vatakara with pan-India delivery.",
+    "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vengara, Malappuram with pan-India delivery.",
   alternates: {
     canonical: `${SITE_URL}/shop`,
   },
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     siteName: BRAND_NAME,
     title: "Chocolates Online Store & Luxury Gift Hampers | AJVAS Chocolates",
     description:
-      "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vatakara with pan-India delivery.",
+      "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vengara, Malappuram with pan-India delivery.",
     images: [
       {
         url: DEFAULT_OG_IMAGE,
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Chocolates Online Store & Luxury Gift Hampers | AJVAS Chocolates",
     description:
-      "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vatakara with pan-India delivery.",
+      "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vengara, Malappuram with pan-India delivery.",
     images: [DEFAULT_OG_IMAGE],
   },
 };

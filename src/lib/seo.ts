@@ -12,13 +12,12 @@ export const BRAND_LOGO_URL = `${SITE_URL}/ajvaslogo-png.png`;
 export const BUSINESS_INFO = {
   name: BRAND_NAME,
   alternateName: [
-    "AJVAS Chocolates Vatakara",
+    "AJVAS Chocolates Vengara",
     "AJVAS Chocolates Online Store",
     "AJVAS Chocolate Gift Hampers",
   ],
-  locality: "Vatakara",
-  alternateLocality: "Vadakara",
-  district: "Kozhikode",
+  locality: "Vengara",
+  district: "Malappuram",
   region: "Kerala",
   country: "IN",
   countryName: "India",
@@ -28,7 +27,7 @@ export const BUSINESS_INFO = {
   telephone: process.env.NEXT_PUBLIC_BUSINESS_PHONE?.trim() || undefined,
   email: process.env.NEXT_PUBLIC_BUSINESS_EMAIL?.trim() || undefined,
   streetAddress: process.env.NEXT_PUBLIC_BUSINESS_STREET?.trim() || undefined,
-  postalCode: process.env.NEXT_PUBLIC_BUSINESS_PINCODE?.trim() || "673101",
+  postalCode: process.env.NEXT_PUBLIC_BUSINESS_PINCODE?.trim() || "676304",
   socialProfiles: [
     process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim(),
     process.env.NEXT_PUBLIC_FACEBOOK_URL?.trim(),
@@ -40,9 +39,9 @@ export const PRIMARY_SEO_KEYWORDS = [
   "AJVAS Chocolates",
   "chocolates online store",
   "online chocolate store India",
-  "chocolates shop in Vatakara",
-  "chocolate shop in Vadakara",
-  "chocolates Kozhikode",
+  "chocolates shop in Vengara",
+  "chocolate shop in Vengara",
+  "chocolates Malappuram",
   "chocolate gifting",
   "online chocolate gifting",
   "chocolate gift hampers",
@@ -65,7 +64,7 @@ export function truncateDescription(
   maxLength: number = 155
 ): string {
   if (!text) {
-    return "Shop handcrafted chocolates, luxury chocolate gift hampers, and personalized online chocolate gifting from AJVAS Chocolates, Vatakara. Fast Kerala & pan-India delivery.";
+    return "Shop handcrafted chocolates, luxury chocolate gift hampers, and personalized online chocolate gifting from AJVAS Chocolates, Vengara, Malappuram. Fast Kerala & pan-India delivery.";
   }
 
   // Clean newlines, tabs, multiple spaces, and quotes

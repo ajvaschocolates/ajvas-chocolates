@@ -103,7 +103,7 @@ const giftingFaqs = [
   {
     question: "Do you deliver chocolate gift hampers all over India?",
     answer:
-      "Yes. Dispatched from our chocolate studio in Vatakara, Kerala, we deliver across Kerala (typically 1–5 working days), Tamil Nadu, Karnataka, and all serviceable Indian PIN codes (2–7 working days).",
+      "Yes. Dispatched from our chocolate studio in Vengara, Malappuram, Kerala, we deliver across Kerala (typically 1–5 working days), Tamil Nadu, Karnataka, and all serviceable Indian PIN codes (2–7 working days).",
   },
 ];
 
@@ -199,8 +199,8 @@ export default async function ChocolateGiftingPage() {
               <strong>AJVAS Chocolates</strong>. Our{" "}
               <strong>chocolates online store</strong> brings together handcrafted
               chocolates, luxury presentation boxes, and personalized{" "}
-              <strong>gift hampers</strong> — carefully packed in Vatakara,
-              Kerala and delivered across India.
+              <strong>gift hampers</strong> — carefully packed in Vengara,
+              Malappuram, Kerala and delivered across India.
             </p>
             <div className="flex flex-wrap items-center gap-3.5">
               <Link
@@ -210,10 +210,10 @@ export default async function ChocolateGiftingPage() {
                 Explore All Gift Hampers
               </Link>
               <Link
-                href="/chocolate-shop-vatakara"
+                href="/chocolate-shop-vengara"
                 className="inline-flex items-center justify-center rounded-sm border border-amber-200/30 hover:border-[#fb0b88] px-6 py-3 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-amber-200 hover:text-white transition-colors"
               >
-                Vatakara Store &amp; Local Delivery
+                Vengara Store &amp; Local Delivery
               </Link>
             </div>
           </section>

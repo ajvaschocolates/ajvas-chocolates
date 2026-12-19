@@ -10,9 +10,9 @@ import { SITE_URL, BRAND_NAME, DEFAULT_OG_IMAGE } from "@/lib/seo";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Contact Us — Chocolate Shop in Vatakara & Bulk Gifting",
+  title: "Contact Us — Chocolate Shop in Vengara & Bulk Gifting",
   description:
-    "Contact AJVAS Chocolates in Vatakara, Kerala for online chocolate orders, custom gift hampers, wedding favours, and bulk corporate chocolate gifting enquiries.",
+    "Contact AJVAS Chocolates in Vengara, Malappuram, Kerala for online chocolate orders, custom gift hampers, wedding favours, and bulk corporate chocolate gifting enquiries.",
   alternates: {
     canonical: `${SITE_URL}/contact`,
   },
@@ -21,16 +21,16 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: `${SITE_URL}/contact`,
     siteName: BRAND_NAME,
-    title: `Contact Us — Vatakara Chocolate Shop & Bulk Gifting | ${BRAND_NAME}`,
+    title: `Contact Us — Vengara Chocolate Shop & Bulk Gifting | ${BRAND_NAME}`,
     description:
-      "Contact AJVAS Chocolates in Vatakara, Kerala for online chocolate orders, custom gift hampers, wedding favours, and bulk corporate chocolate gifting enquiries.",
+      "Contact AJVAS Chocolates in Vengara, Malappuram, Kerala for online chocolate orders, custom gift hampers, wedding favours, and bulk corporate chocolate gifting enquiries.",
     images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `Contact Us — Vatakara Chocolate Shop & Bulk Gifting | ${BRAND_NAME}`,
+    title: `Contact Us — Vengara Chocolate Shop & Bulk Gifting | ${BRAND_NAME}`,
     description:
-      "Contact AJVAS Chocolates in Vatakara, Kerala for online chocolate orders, custom gift hampers, wedding favours, and bulk corporate chocolate gifting enquiries.",
+      "Contact AJVAS Chocolates in Vengara, Malappuram, Kerala for online chocolate orders, custom gift hampers, wedding favours, and bulk corporate chocolate gifting enquiries.",
     images: [DEFAULT_OG_IMAGE],
   },
 };
@@ -47,7 +47,7 @@ export default async function ContactPage() {
     name: `Contact ${BRAND_NAME}`,
     url: `${SITE_URL}/contact`,
     description:
-      "Reach AJVAS Chocolates in Vatakara, Kerala for custom chocolate gift hampers, wedding favours, and pan-India delivery support.",
+      "Reach AJVAS Chocolates in Vengara, Malappuram, Kerala for custom chocolate gift hampers, wedding favours, and pan-India delivery support.",
   };
 
   const breadcrumbSchema = {
@@ -74,7 +74,7 @@ export default async function ContactPage() {
               Contact Us
             </h1>
             <p className="font-sans text-sm text-[#d0c4b8]/80 leading-relaxed">
-              Have a question, a custom chocolate hamper request in Vatakara, or a bulk gifting enquiry across India? We&apos;d love to hear from you.
+              Have a question, a custom chocolate hamper request in Vengara, or a bulk gifting enquiry across India? We&apos;d love to hear from you.
             </p>
           </div>
 
