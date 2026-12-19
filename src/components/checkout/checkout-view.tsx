@@ -240,7 +240,8 @@ export function CheckoutView({ giftPurposeConfig }: CheckoutViewProps = {}) {
       errors.fullName = "Please enter your full name.";
     }
     if (!/^\d{10}$/.test(formData.phone.trim())) {
-      errors.phone = "Please enter a valid 10-digit mobile number.";
+      errors.phone =
+        "Please enter a valid 10-digit Indian mobile number (recipient's number for delivery).";
     }
     if (
       formData.email.trim() &&

@@ -1,7 +1,5 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
-
 export const alt =
   "AJVAS Chocolates — Chocolate Shop in Kerala & Online Sweet Gifting Store in India";
 export const size = {
