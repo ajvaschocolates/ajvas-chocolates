@@ -99,30 +99,40 @@ export async function createPageSectionAction(
       // ignore
     }
 
-    // 2. Also persist in homepage_sections table
+    // 2. Persist in homepage_sections table (primary store)
     const section_key = `page_${page}`;
-    const { data: existing } = await supabase
+    const { data: existing, error: fetchError } = await supabase
       .from("homepage_sections")
       .select("content_json")
       .eq("section_key", section_key)
       .maybeSingle();
+
+    if (fetchError) {
+      return { success: false, error: fetchError.message };
+    }
 
     const currentSections: PageSection[] = Array.isArray(existing?.content_json)
       ? (existing.content_json as PageSection[])
       : [];
     currentSections.push(newSection);
 
-    await supabase.from("homepage_sections").upsert(
-      {
-        section_key,
-        title: page,
-        content_json: currentSections,
-        status: "active",
-        display_order: 0,
-        updated_at: now,
-      },
-      { onConflict: "section_key" }
-    );
+    const { error: upsertError } = await supabase
+      .from("homepage_sections")
+      .upsert(
+        {
+          section_key,
+          title: page,
+          content_json: currentSections,
+          status: "active",
+          display_order: 0,
+          updated_at: now,
+        },
+        { onConflict: "section_key" }
+      );
+
+    if (upsertError) {
+      return { success: false, error: upsertError.message };
+    }
 
     revalidatePath("/admin/pages");
     revalidatePath(PAGE_ROUTE_MAP[page as PageSectionPage]);
@@ -174,29 +184,52 @@ export async function updatePageSectionAction(
       // ignore
     }
 
-    // 2. Also persist in homepage_sections table
+    // 2. Persist in homepage_sections table (primary store)
     if (VALID_PAGES.includes(page as PageSectionPage)) {
       const section_key = `page_${page}`;
-      const { data: existing } = await supabase
+      const { data: existing, error: fetchError } = await supabase
         .from("homepage_sections")
         .select("content_json")
         .eq("section_key", section_key)
         .maybeSingle();
 
-      if (Array.isArray(existing?.content_json)) {
-        const currentSections = (existing.content_json as PageSection[]).map((s) =>
-          s.id === id
-            ? {
-                ...s,
-                title,
-                content,
-                sort_order: isNaN(sortOrder) ? 0 : sortOrder,
-                updated_at: now,
-              }
-            : s
-        );
+      if (fetchError) {
+        return { success: false, error: fetchError.message };
+      }
 
-        await supabase.from("homepage_sections").upsert(
+      const existingList: PageSection[] = Array.isArray(existing?.content_json)
+        ? (existing.content_json as PageSection[])
+        : [];
+
+      const hasMatch = existingList.some((s) => s.id === id);
+      const currentSections = hasMatch
+        ? existingList.map((s) =>
+            s.id === id
+              ? {
+                  ...s,
+                  title,
+                  content,
+                  sort_order: isNaN(sortOrder) ? 0 : sortOrder,
+                  updated_at: now,
+                }
+              : s
+          )
+        : [
+            ...existingList,
+            {
+              id,
+              page: page as PageSectionPage,
+              title,
+              content,
+              sort_order: isNaN(sortOrder) ? 0 : sortOrder,
+              created_at: now,
+              updated_at: now,
+            },
+          ];
+
+      const { error: upsertError } = await supabase
+        .from("homepage_sections")
+        .upsert(
           {
             section_key,
             title: page,
@@ -207,6 +240,9 @@ export async function updatePageSectionAction(
           },
           { onConflict: "section_key" }
         );
+
+      if (upsertError) {
+        return { success: false, error: upsertError.message };
       }
     }
 
@@ -245,31 +281,41 @@ export async function deletePageSectionAction(
       // ignore
     }
 
-    // 2. Also persist in homepage_sections table
+    // 2. Persist in homepage_sections table (primary store)
     if (VALID_PAGES.includes(page)) {
       const section_key = `page_${page}`;
-      const { data: existing } = await supabase
+      const { data: existing, error: fetchError } = await supabase
         .from("homepage_sections")
         .select("content_json")
         .eq("section_key", section_key)
         .maybeSingle();
+
+      if (fetchError) {
+        return { success: false, error: fetchError.message };
+      }
 
       if (Array.isArray(existing?.content_json)) {
         const currentSections = (existing.content_json as PageSection[]).filter(
           (s) => s.id !== id
         );
 
-        await supabase.from("homepage_sections").upsert(
-          {
-            section_key,
-            title: page,
-            content_json: currentSections,
-            status: "active",
-            display_order: 0,
-            updated_at: now,
-          },
-          { onConflict: "section_key" }
-        );
+        const { error: upsertError } = await supabase
+          .from("homepage_sections")
+          .upsert(
+            {
+              section_key,
+              title: page,
+              content_json: currentSections,
+              status: "active",
+              display_order: 0,
+              updated_at: now,
+            },
+            { onConflict: "section_key" }
+          );
+
+        if (upsertError) {
+          return { success: false, error: upsertError.message };
+        }
       }
     }
 
