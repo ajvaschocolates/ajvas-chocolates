@@ -226,10 +226,16 @@ export default async function VengaraChocolateShopPage() {
                   </Link>
                 ))}
                 <Link
+                  href="/chocolate-shop-kerala"
+                  className="rounded-sm bg-[#1f110c] hover:bg-[#fb0b88] border border-amber-200/15 px-4 py-2 font-sans text-xs uppercase tracking-wider font-semibold text-amber-200 hover:text-white transition-colors"
+                >
+                  Kerala &amp; Worldwide Delivery
+                </Link>
+                <Link
                   href="/chocolate-gifting"
                   className="rounded-sm bg-[#1f110c] hover:bg-[#fb0b88] border border-amber-200/15 px-4 py-2 font-sans text-xs uppercase tracking-wider font-semibold text-amber-200 hover:text-white transition-colors"
                 >
-                  Online Chocolate Gifting Guide
+                  Online Sweet Gifting Guide
                 </Link>
               </div>
             </section>

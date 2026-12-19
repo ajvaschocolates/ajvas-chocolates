@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 export const runtime = "edge";
 
 export const alt =
-  "AJVAS Chocolates — Online Chocolate Store & Luxury Gift Hampers, Vengara, Kerala";
+  "AJVAS Chocolates — Chocolate Shop in Kerala & Online Sweet Gifting Store in India";
 export const size = {
   width: 1200,
   height: 630,
@@ -65,7 +65,7 @@ export default function OpenGraphImage() {
               letterSpacing: "0.08em",
             }}
           >
-            Vengara, Kerala • Pan-India Delivery
+            Kerala, India • Order Worldwide, Deliver Across India
           </div>
         </div>
 
@@ -89,7 +89,7 @@ export default function OpenGraphImage() {
             }}
           >
             <span>Handcrafted Chocolates &amp;</span>
-            <span style={{ color: "#fde68a" }}>Luxury Gift Hampers</span>
+            <span style={{ color: "#fde68a" }}>Luxury Sweet Gifting</span>
           </div>
           <div
             style={{
@@ -100,8 +100,9 @@ export default function OpenGraphImage() {
               fontWeight: 400,
             }}
           >
-            Online Chocolate Store &amp; Personalized Chocolate Gifting for
-            Birthdays, Weddings, Festivals &amp; Celebrations Across India.
+            Kerala&apos;s Online Chocolate Shop &amp; Gift Hampers — Order from
+            Anywhere in the World for Birthdays, Weddings, Eid, Onam &amp;
+            Celebrations Across Kerala &amp; India.
           </div>
         </div>
 

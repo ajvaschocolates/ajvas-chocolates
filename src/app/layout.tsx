@@ -44,11 +44,11 @@ const googleSiteVerification =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "AJVAS Chocolates | Online Chocolate Store & Gift Hampers, Vengara",
+    default: "AJVAS Chocolates | Chocolate Shop in Kerala & Online Sweet Gifting",
     template: "%s | AJVAS Chocolates",
   },
   description:
-    "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Custom online chocolate gifting with fast pan-India delivery.",
+    "Kerala's luxury chocolate shop & online sweet gifting store in India. Order handcrafted chocolate gift hampers from anywhere in the world for fast Kerala & pan-India delivery.",
   keywords: PRIMARY_SEO_KEYWORDS,
   authors: [{ name: BRAND_NAME, url: SITE_URL }],
   creator: BRAND_NAME,
@@ -80,23 +80,23 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: SITE_URL,
     siteName: BRAND_NAME,
-    title: "AJVAS Chocolates | Online Chocolate Store & Luxury Gift Hampers",
+    title: "AJVAS Chocolates | Chocolate Shop in Kerala & Online Sweet Gifting",
     description:
-      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Personalized online chocolate gifting delivered across India.",
+      "Kerala's luxury chocolate shop & online sweet gifting store. Order personalized chocolate gift hampers from anywhere in the world for fast delivery across Kerala & India.",
     images: [
       {
         url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "AJVAS Chocolates — Online Chocolate Store & Luxury Gift Hampers, Vengara, Kerala",
+        alt: "AJVAS Chocolates — Chocolate Shop in Kerala & Online Sweet Gifting Store in India",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "AJVAS Chocolates | Online Chocolate Store & Luxury Gift Hampers",
+    title: "AJVAS Chocolates | Chocolate Shop in Kerala & Online Sweet Gifting",
     description:
-      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Personalized online chocolate gifting delivered across India.",
+      "Kerala's luxury chocolate shop & online sweet gifting store. Order personalized chocolate gift hampers from anywhere in the world for fast delivery across Kerala & India.",
     images: [DEFAULT_OG_IMAGE],
   },
   icons: {
@@ -130,7 +130,7 @@ export default function RootLayout({
     },
     image: DEFAULT_OG_IMAGE,
     description:
-      "AJVAS Chocolates is a premium online chocolate store and chocolate shop in Vengara, Malappuram, Kerala offering luxury chocolate gift hampers and personalized online chocolate gifting across India.",
+      "AJVAS Chocolates is a luxury chocolate shop in Kerala (Vengara, Malappuram) and online sweet gifting store in India. Malayalis worldwide order handcrafted chocolate gift hampers for delivery across Kerala and India.",
     ...(BUSINESS_INFO.email ? { email: BUSINESS_INFO.email } : {}),
     ...(BUSINESS_INFO.telephone ? { telephone: BUSINESS_INFO.telephone } : {}),
     ...(BUSINESS_INFO.socialProfiles.length > 0
@@ -143,12 +143,16 @@ export default function RootLayout({
     "@type": "Store",
     "@id": `${SITE_URL}/#store`,
     name: BRAND_NAME,
-    alternateName: "AJVAS Chocolates Shop Vengara",
+    alternateName: [
+      "AJVAS Chocolates Shop Kerala",
+      "AJVAS Chocolates Shop Vengara",
+      "AJVAS Sweet Gifting Store India",
+    ],
     url: SITE_URL,
     image: DEFAULT_OG_IMAGE,
     logo: BRAND_LOGO_URL,
     description:
-      "Handcrafted chocolates, luxury chocolate gift hampers, keepsake boxes, and custom online chocolate gifting from Vengara, Malappuram, Kerala with fast pan-India courier delivery.",
+      "Kerala's handcrafted chocolate shop & online sweet gifting destination in Vengara, Malappuram. Order luxury chocolate gift hampers, keepsake boxes, and sweet giftings from anywhere in the world for delivery across Kerala and India.",
     priceRange: BUSINESS_INFO.priceRange,
     currenciesAccepted: BUSINESS_INFO.currenciesAccepted,
     paymentAccepted: BUSINESS_INFO.paymentAccepted,
@@ -166,7 +170,12 @@ export default function RootLayout({
       { "@type": "City", name: "Vengara" },
       { "@type": "City", name: "Malappuram" },
       { "@type": "City", name: "Kottakkal" },
-      { "@type": "City", name: "Tirurangadi" },
+      { "@type": "City", name: "Kozhikode" },
+      { "@type": "City", name: "Kochi" },
+      { "@type": "City", name: "Thrissur" },
+      { "@type": "City", name: "Kannur" },
+      { "@type": "City", name: "Thiruvananthapuram" },
+      { "@type": "City", name: "Kottayam" },
       { "@type": "State", name: "Kerala" },
       { "@type": "Country", name: "India" },
     ],

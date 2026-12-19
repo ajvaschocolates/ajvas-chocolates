@@ -28,8 +28,8 @@ export interface HeaderProps {
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "Shop", href: "/shop" },
-  { label: "Chocolate Gifting", href: "/chocolate-gifting" },
-  { label: "Occasions", href: "/#occasions" },
+  { label: "Sweet Gifting", href: "/chocolate-gifting" },
+  { label: "Kerala & India", href: "/chocolate-shop-kerala" },
   { label: "Our Story", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];

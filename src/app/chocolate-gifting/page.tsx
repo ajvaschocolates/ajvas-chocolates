@@ -19,18 +19,24 @@ export const revalidate = 60;
 const PAGE_URL = `${SITE_URL}/chocolate-gifting`;
 
 export const metadata: Metadata = {
-  title: "Online Chocolate Gifting & Luxury Gift Hampers in India",
+  title: "Online Chocolate & Sweet Gifting — Luxury Gift Hampers in Kerala & India",
   description:
-    "Send luxury chocolate gift hampers online anywhere in India with AJVAS Chocolates. Personalized chocolate gifting for birthdays, weddings, anniversaries, festivals & corporate events.",
+    "Send luxury chocolate & sweet gift hampers across Kerala and India from anywhere in the world. Personalized sweet gifting for birthdays, weddings, Eid, Onam, Christmas & corporate events.",
   keywords: [
     "chocolate gifting",
     "online chocolate gifting",
+    "sweet gifting",
+    "online sweet gifting Kerala",
+    "sweet gift hampers India",
+    "all sweet giftings",
     "chocolate gift hampers",
-    "luxury gift hampers India",
+    "luxury gift hampers Kerala",
+    "send sweet gifts to Kerala from abroad",
     "personalized chocolate gifts",
     "birthday chocolate gift hampers",
-    "wedding chocolate favours India",
-    "corporate chocolate gifting",
+    "wedding chocolate favours Kerala",
+    "Eid Onam Christmas gift hampers Kerala",
+    "corporate chocolate gifting India",
     "send chocolates online India",
   ],
   alternates: {
@@ -41,23 +47,23 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: PAGE_URL,
     siteName: BRAND_NAME,
-    title: `Online Chocolate Gifting & Luxury Gift Hampers | ${BRAND_NAME}`,
+    title: `Online Chocolate & Sweet Gifting — Luxury Gift Hampers | ${BRAND_NAME}`,
     description:
-      "Send personalized chocolate gift hampers, keepsake boxes, and luxury confections online across Kerala and India with AJVAS Chocolates.",
+      "Send personalized chocolate & sweet gift hampers, keepsake boxes, and curated confections across Kerala and India from anywhere in the world.",
     images: [
       {
         url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "AJVAS Chocolates — Online Chocolate Gifting & Luxury Gift Hampers",
+        alt: "AJVAS Chocolates — Online Chocolate & Sweet Gifting Hampers in Kerala & India",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `Online Chocolate Gifting & Luxury Gift Hampers | ${BRAND_NAME}`,
+    title: `Online Chocolate & Sweet Gifting — Luxury Gift Hampers | ${BRAND_NAME}`,
     description:
-      "Send personalized chocolate gift hampers, keepsake boxes, and luxury confections online across Kerala and India.",
+      "Send personalized chocolate & sweet gift hampers across Kerala and India from anywhere in the world.",
     images: [DEFAULT_OG_IMAGE],
   },
 };
@@ -91,19 +97,24 @@ const giftingOccasions = [
 
 const giftingFaqs = [
   {
-    question: "How does online chocolate gifting work at AJVAS Chocolates?",
+    question: "How does online chocolate & sweet gifting work at AJVAS Chocolates?",
     answer:
-      "Choose your favourite chocolate gift hamper or box from our online chocolate store, add an optional personalized gift message and occasion on the product page, enter the recipient's shipping address at checkout, and pay securely online via UPI, cards, or net banking.",
+      "Choose your favourite chocolate or sweet gift hamper from our online store, add an optional personalized gift message and occasion on the product page, enter the recipient's shipping address anywhere in Kerala or India, and pay securely online from anywhere in the world.",
+  },
+  {
+    question: "Can I order sweet gift hampers from abroad (UAE, UK, USA, Qatar, Saudi) for family in Kerala?",
+    answer:
+      "Yes! Malayalis and families living anywhere in the world can easily place sweet gifting orders online on AJVAS Chocolates for direct doorstep delivery across all 14 districts of Kerala and pan-India.",
   },
   {
     question: "Can I personalize my chocolate gift hamper with a custom message?",
     answer:
-      "Yes! Every product supports a personalized gift note, and you can choose your gifting occasion (such as Birthday, Anniversary, Wedding, or Custom Occasion) so your hamper arrives feeling genuinely thoughtful.",
+      "Yes! Every product supports a personalized gift note, and you can choose your gifting occasion (such as Birthday, Anniversary, Wedding, Eid, Onam, or Custom Occasion) so your hamper arrives feeling genuinely thoughtful.",
   },
   {
-    question: "Do you deliver chocolate gift hampers all over India?",
+    question: "Do you deliver chocolate & sweet gift hampers all over Kerala and India?",
     answer:
-      "Yes. Dispatched from our chocolate studio in Vengara, Malappuram, Kerala, we deliver across Kerala (typically 1–5 working days), Tamil Nadu, Karnataka, and all serviceable Indian PIN codes (2–7 working days).",
+      "Yes. Dispatched from our chocolate studio in Vengara, Malappuram, Kerala, we deliver across all 14 Kerala districts (typically 1–5 working days), Tamil Nadu, Karnataka, and all serviceable Indian PIN codes (2–7 working days).",
   },
 ];
 
@@ -186,34 +197,42 @@ export default async function ChocolateGiftingPage() {
           {/* Hero */}
           <section className="rounded-sm bg-gradient-to-br from-[#2a100b] via-[#1b0d09] to-[#120805] border border-amber-200/10 p-6 sm:p-10 lg:p-12 mb-12 sm:mb-16">
             <span className="font-sans text-xs uppercase tracking-widest font-semibold text-[#fb0b88] block mb-3">
-              Curated Gift Hampers • Pan-India Delivery
+              All Sweet Giftings • Order Worldwide, Deliver Across Kerala &amp; India
             </span>
             <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl text-[#faf4f0] leading-tight mb-4 max-w-3xl">
-              Online Chocolate Gifting &amp;{" "}
+              Online Chocolate &amp; Sweet Gifting{" "}
               <span className="text-amber-200 font-normal">
-                Luxury Gift Hampers
+                Gift Hampers
               </span>
             </h1>
             <p className="font-sans text-sm sm:text-base text-[#d0c4b8]/90 leading-relaxed max-w-2xl mb-7">
-              Make every celebration unforgettable with{" "}
-              <strong>AJVAS Chocolates</strong>. Our{" "}
-              <strong>chocolates online store</strong> brings together handcrafted
-              chocolates, luxury presentation boxes, and personalized{" "}
-              <strong>gift hampers</strong> — carefully packed in Vengara,
-              Malappuram, Kerala and delivered across India.
+              Gifting is at the heart of <strong>AJVAS Chocolates</strong>. Our{" "}
+              <strong>chocolate shop in Kerala</strong> and{" "}
+              <strong>online store in India</strong> curates all items of{" "}
+              <strong>sweet gifting</strong> — handcrafted chocolates, luxury
+              presentation boxes, and personalized{" "}
+              <strong>gift hampers</strong> packed in Vengara, Malappuram and
+              delivered across Kerala and India for customers ordering locally or
+              from anywhere in the world.
             </p>
             <div className="flex flex-wrap items-center gap-3.5">
               <Link
                 href="/shop"
                 className="inline-flex items-center justify-center rounded-sm bg-[#fb0b88] hover:bg-[#d90974] px-7 py-3 font-sans text-xs font-bold uppercase tracking-[0.16em] text-white transition-colors"
               >
-                Explore All Gift Hampers
+                Explore All Sweet Gift Hampers
+              </Link>
+              <Link
+                href="/chocolate-shop-kerala"
+                className="inline-flex items-center justify-center rounded-sm border border-amber-200/30 hover:border-[#fb0b88] px-6 py-3 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-amber-200 hover:text-white transition-colors"
+              >
+                Kerala &amp; Worldwide Delivery
               </Link>
               <Link
                 href="/chocolate-shop-vengara"
-                className="inline-flex items-center justify-center rounded-sm border border-amber-200/30 hover:border-[#fb0b88] px-6 py-3 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-amber-200 hover:text-white transition-colors"
+                className="inline-flex items-center justify-center rounded-sm border border-white/15 hover:border-[#fb0b88] px-6 py-3 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-[#d0c4b8] hover:text-white transition-colors"
               >
-                Vengara Store &amp; Local Delivery
+                Vengara Flagship Store
               </Link>
             </div>
           </section>

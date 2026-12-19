@@ -40,7 +40,7 @@ const footerSections = [
     title: "Shop",
     links: [
       { label: "All Products", href: "/shop" },
-      { label: "Chocolate Gifting", href: "/chocolate-gifting" },
+      { label: "Sweet & Chocolate Gifting", href: "/chocolate-gifting" },
     ],
   },
   {
@@ -48,6 +48,7 @@ const footerSections = [
     title: "Company",
     links: [
       { label: "About Us", href: "/about" },
+      { label: "Kerala Chocolate Shop", href: "/chocolate-shop-kerala" },
       { label: "Vengara Chocolate Shop", href: "/chocolate-shop-vengara" },
       { label: "Contact Us", href: "/contact" },
       { label: "Shipping & Delivery", href: "/shipping-delivery" },
@@ -133,7 +134,7 @@ export function Footer({ categories: propCategories }: FooterProps = {}) {
     if (categories.length > 0) {
       return [
         { label: "All Products", href: "/shop" },
-        { label: "Chocolate Gifting", href: "/chocolate-gifting" },
+        { label: "Sweet & Chocolate Gifting", href: "/chocolate-gifting" },
         ...categories.map((cat) => ({
           label: cat.name,
           href: `/shop/${slugifyCategoryName(cat.name)}`,
@@ -142,7 +143,7 @@ export function Footer({ categories: propCategories }: FooterProps = {}) {
     }
     return [
       { label: "All Products", href: "/shop" },
-      { label: "Chocolate Gifting", href: "/chocolate-gifting" },
+      { label: "Sweet & Chocolate Gifting", href: "/chocolate-gifting" },
     ];
   }, [categories]);
 
@@ -206,7 +207,7 @@ export function Footer({ categories: propCategories }: FooterProps = {}) {
                 <BrandLogo size="md" />
               </Link>
               <p className="font-sans text-xs text-[#d0c4b8]/80 max-w-sm leading-relaxed mt-1">
-                Handcrafted chocolates &amp; luxury gift hampers from Vengara, Malappuram, Kerala. Delivered with love across India.
+                Kerala&apos;s luxury chocolate shop &amp; sweet gifting store in Vengara, Malappuram. Order worldwide for delivery across Kerala &amp; India.
               </p>
               <SocialIcons />
             </div>
@@ -272,7 +273,7 @@ export function Footer({ categories: propCategories }: FooterProps = {}) {
                 <BrandLogo size="md" />
               </Link>
               <p className="font-sans text-xs text-[#d0c4b8]/80 leading-relaxed">
-                Handcrafted chocolates &amp; luxury gift hampers from Vengara, Malappuram, Kerala. Delivered with love across India.
+                Kerala&apos;s luxury chocolate shop &amp; sweet gifting store in Vengara, Malappuram. Order worldwide for delivery across Kerala &amp; India.
               </p>
               <SocialIcons />
             </div>

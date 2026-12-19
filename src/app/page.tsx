@@ -19,10 +19,10 @@ import { JsonLd } from "@/components/seo/json-ld";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "AJVAS Chocolates | Online Chocolate Store & Gift Hampers, Vengara",
+    absolute: "AJVAS Chocolates | Chocolate Shop in Kerala & Online Sweet Gifting",
   },
   description:
-    "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Custom online chocolate gifting with fast pan-India delivery.",
+    "Kerala's luxury chocolate shop & online sweet gifting store in India. Order handcrafted chocolate gift hampers from anywhere in the world for fast Kerala & pan-India delivery.",
   alternates: {
     canonical: SITE_URL,
   },
@@ -31,23 +31,23 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: SITE_URL,
     siteName: BRAND_NAME,
-    title: "AJVAS Chocolates | Online Chocolate Store & Luxury Gift Hampers",
+    title: "AJVAS Chocolates | Chocolate Shop in Kerala & Online Sweet Gifting",
     description:
-      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Personalized online chocolate gifting delivered across India.",
+      "Kerala's luxury chocolate shop & online sweet gifting store. Order personalized chocolate gift hampers from anywhere in the world for fast delivery across Kerala & India.",
     images: [
       {
         url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "AJVAS Chocolates — Online Chocolate Store & Luxury Gift Hampers, Vengara, Kerala",
+        alt: "AJVAS Chocolates — Chocolate Shop in Kerala & Online Sweet Gifting Store in India",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "AJVAS Chocolates | Online Chocolate Store & Luxury Gift Hampers",
+    title: "AJVAS Chocolates | Chocolate Shop in Kerala & Online Sweet Gifting",
     description:
-      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vengara, Malappuram, Kerala. Personalized online chocolate gifting delivered across India.",
+      "Kerala's luxury chocolate shop & online sweet gifting store. Order personalized chocolate gift hampers from anywhere in the world for fast delivery across Kerala & India.",
     images: [DEFAULT_OG_IMAGE],
   },
 };
