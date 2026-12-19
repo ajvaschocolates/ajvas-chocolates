@@ -41,7 +41,7 @@ export async function generateMetadata({
 
   const categoryUrl = `${SITE_URL}/shop/${slug}`;
   const description = truncateDescription(
-    `Shop luxury ${category.name} online at ${BRAND_NAME}, Vatakara, Kerala. Handcrafted chocolate gift hampers and personalized online chocolate gifting delivered across India.`,
+    `Shop luxury ${category.name} online at ${BRAND_NAME}, Vengara, Malappuram, Kerala. Handcrafted chocolate gift hampers and personalized online chocolate gifting delivered across India.`,
     155
   );
   const ogImage = category.image_url?.trim() || DEFAULT_OG_IMAGE;
@@ -178,7 +178,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
               {category.name}
             </h1>
             <p className="mt-3 font-sans text-sm sm:text-base text-[#d0c4b8]/90 leading-relaxed">
-              Discover our collection of handcrafted {category.name.toLowerCase()} from AJVAS Chocolates, Vatakara. Curated with artisanal chocolates and elegant presentation for celebrations and online chocolate gifting across Kerala and India.
+              Discover our collection of handcrafted {category.name.toLowerCase()} from AJVAS Chocolates, Vengara, Malappuram. Curated with artisanal chocolates and elegant presentation for celebrations and online chocolate gifting across Kerala and India.
             </p>
           </div>
 
