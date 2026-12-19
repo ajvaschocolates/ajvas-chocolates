@@ -1,15 +1,23 @@
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "./server";
 import { createServiceRoleClient } from "./service-role";
+import { getSupabaseEnv } from "./env";
 import { HeroBanner, HomepageSection } from "@/types/cms";
 import { Category } from "@/types/catalog";
+
+function getPublicCmsClient() {
+  const { supabaseUrl, supabasePublishableKey } = getSupabaseEnv();
+  return createSupabaseClient(supabaseUrl, supabasePublishableKey);
+}
 
 /**
  * Fetch all active hero banners for public homepage display.
  * Ordered by display_order ASC, created_at DESC.
+ * Uses cookie-free public client so Homepage ISR static generation works cleanly.
  */
 export async function getActiveHeroBanners(): Promise<HeroBanner[]> {
   try {
-    const supabase = await createClient();
+    const supabase = getPublicCmsClient();
     const { data, error } = await supabase
       .from("hero_banners")
       .select("*")
@@ -167,10 +175,11 @@ export async function getAdminHomepageSectionByKey(
 /**
  * Fetch active categories for homepage display (including image fields).
  * Ordered by display_order ASC, name ASC.
+ * Uses cookie-free public client so Homepage ISR static generation works cleanly.
  */
 export async function getHomepageCategories(): Promise<Category[]> {
   try {
-    const supabase = await createClient();
+    const supabase = getPublicCmsClient();
     const { data, error } = await supabase
       .from("categories")
       .select("id, name, status, image_url, image_public_id, display_order, created_at, updated_at")
