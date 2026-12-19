@@ -22,6 +22,7 @@ export interface ShopCollectionsClientProps {
   initialCategories: Category[];
   initialProducts: Product[];
   initialCategory?: string | null;
+  initialQuery?: string;
   error?: string | null;
 }
 
@@ -29,6 +30,7 @@ export function ShopCollectionsClient({
   initialCategories,
   initialProducts,
   initialCategory,
+  initialQuery = "",
   error,
 }: ShopCollectionsClientProps) {
   const resolveCatId = useCallback(
@@ -58,7 +60,12 @@ export function ShopCollectionsClient({
   const [priceRange, setPriceRange] = useState<string>("all");
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<string>("featured");
+  const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    setSearchQuery(initialQuery || "");
+  }, [initialQuery]);
 
   // Mobile Bottom Sheet Filter State
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
@@ -119,15 +126,26 @@ export function ShopCollectionsClient({
     };
   }, [isMobileFilterOpen]);
 
+  const handleClearSearch = useCallback(() => {
+    setSearchQuery("");
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("q");
+      window.history.replaceState(null, "", url.toString());
+    }
+  }, []);
+
   // Check if any filter is active
   const hasActiveFilters =
     selectedCategory !== "all" ||
     priceRange !== "all" ||
     inStockOnly ||
-    sortBy !== "featured";
+    sortBy !== "featured" ||
+    searchQuery.trim().length > 0;
 
   const handleResetFilters = () => {
     handleCategorySelect("all");
+    handleClearSearch();
     setPriceRange("all");
     setInStockOnly(false);
     setSortBy("featured");
@@ -155,6 +173,17 @@ export function ShopCollectionsClient({
   // Filtered and sorted products
   const filteredProducts = useMemo(() => {
     let result = [...initialProducts];
+
+    // Search query filter (?q=)
+    const cleanQuery = searchQuery.trim().toLowerCase();
+    if (cleanQuery) {
+      result = result.filter((p) => {
+        const nameMatch = p.name.toLowerCase().includes(cleanQuery);
+        const descMatch = (p.description || "").toLowerCase().includes(cleanQuery);
+        const catMatch = (p.category?.name || "").toLowerCase().includes(cleanQuery);
+        return nameMatch || descMatch || catMatch;
+      });
+    }
 
     // Category filter
     if (selectedCategory !== "all") {
@@ -187,7 +216,7 @@ export function ShopCollectionsClient({
     }
 
     return result;
-  }, [initialProducts, selectedCategory, priceRange, inStockOnly, sortBy]);
+  }, [initialProducts, searchQuery, selectedCategory, priceRange, inStockOnly, sortBy]);
 
   return (
     <div className="w-full bg-[#120805] text-[#faf4f0] min-h-screen">
@@ -255,8 +284,23 @@ export function ShopCollectionsClient({
                   Shop Luxury Chocolate Hampers
                 </h1>
                 <p className="font-sans text-xs sm:text-sm text-[#d0c4b8]/85 leading-relaxed">
-                  Discover hand-curated chocolate gift hampers, keepsake presentation boxes, and artisanal confections crafted with precision. Perfect for celebrations, milestone moments, and thoughtful gifting across India.
+                  Discover hand-curated chocolate gift hampers, keepsake presentation boxes, and artisanal confections crafted with precision at our chocolate shop in Vatakara, Kerala. Perfect for celebrations, online chocolate gifting, and thoughtful deliveries across India.
                 </p>
+                {searchQuery.trim() && (
+                  <div className="mt-3 inline-flex items-center gap-2 rounded-sm bg-[#1f110c] px-3 py-1.5 text-xs text-[#faf4f0]">
+                    <span>
+                      Search results for <strong className="text-amber-200">&ldquo;{searchQuery.trim()}&rdquo;</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleClearSearch}
+                      aria-label="Clear search query"
+                      className="text-[#d0c4b8] hover:text-[#fb0b88] transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </HomeReveal>
 
               <div className="flex flex-wrap items-center justify-between gap-y-3 gap-x-4 py-1.5">

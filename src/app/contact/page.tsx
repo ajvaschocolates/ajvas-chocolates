@@ -2,16 +2,17 @@ import type { Metadata } from "next";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { Container } from "@/components/ui/container";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getPageSections } from "@/lib/supabase/page-sections";
-
+import { getActiveCategories } from "@/lib/supabase/catalog";
 import { SITE_URL, BRAND_NAME, DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Contact Us",
+  title: "Contact Us — Chocolate Shop in Vatakara & Bulk Gifting",
   description:
-    "Get in touch with AJVAS Chocolates for orders, bulk gifting enquiries, or any assistance you need.",
+    "Contact AJVAS Chocolates in Vatakara, Kerala for online chocolate orders, custom gift hampers, wedding favours, and bulk corporate chocolate gifting enquiries.",
   alternates: {
     canonical: `${SITE_URL}/contact`,
   },
@@ -20,26 +21,47 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: `${SITE_URL}/contact`,
     siteName: BRAND_NAME,
-    title: `Contact Us | ${BRAND_NAME}`,
+    title: `Contact Us — Vatakara Chocolate Shop & Bulk Gifting | ${BRAND_NAME}`,
     description:
-      "Get in touch with AJVAS Chocolates for orders, bulk gifting enquiries, or any assistance you need.",
-    images: [{ url: DEFAULT_OG_IMAGE }],
+      "Contact AJVAS Chocolates in Vatakara, Kerala for online chocolate orders, custom gift hampers, wedding favours, and bulk corporate chocolate gifting enquiries.",
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `Contact Us | ${BRAND_NAME}`,
+    title: `Contact Us — Vatakara Chocolate Shop & Bulk Gifting | ${BRAND_NAME}`,
     description:
-      "Get in touch with AJVAS Chocolates for orders, bulk gifting enquiries, or any assistance you need.",
+      "Contact AJVAS Chocolates in Vatakara, Kerala for online chocolate orders, custom gift hampers, wedding favours, and bulk corporate chocolate gifting enquiries.",
     images: [DEFAULT_OG_IMAGE],
   },
 };
 
-
 export default async function ContactPage() {
-  const sections = await getPageSections("contact");
+  const [sections, categories] = await Promise.all([
+    getPageSections("contact"),
+    getActiveCategories(),
+  ]);
+
+  const contactSchema = {
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    name: `Contact ${BRAND_NAME}`,
+    url: `${SITE_URL}/contact`,
+    description:
+      "Reach AJVAS Chocolates in Vatakara, Kerala for custom chocolate gift hampers, wedding favours, and pan-India delivery support.",
+  };
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Contact Us", item: `${SITE_URL}/contact` },
+    ],
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#120805] text-[#faf4f0]">
+      <JsonLd data={[contactSchema, breadcrumbSchema]} />
       <Header />
       <main className="flex-1 pt-24 sm:pt-28 pb-16 sm:pb-20">
         <Container>
@@ -52,7 +74,7 @@ export default async function ContactPage() {
               Contact Us
             </h1>
             <p className="font-sans text-sm text-[#d0c4b8]/80 leading-relaxed">
-              Have a question, a special order request, or a bulk gifting enquiry? We&apos;d love to hear from you.
+              Have a question, a custom chocolate hamper request in Vatakara, or a bulk gifting enquiry across India? We&apos;d love to hear from you.
             </p>
           </div>
 
@@ -122,7 +144,7 @@ export default async function ContactPage() {
           </div>
         </Container>
       </main>
-      <Footer />
+      <Footer categories={categories} />
     </div>
   );
 }

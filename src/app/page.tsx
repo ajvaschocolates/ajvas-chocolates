@@ -15,11 +15,14 @@ import { GiftingExperienceSection } from "@/components/home/gifting-experience-s
 import { TestimonialsSection } from "@/components/home/testimonials-section";
 import { GiftingCtaSection } from "@/components/home/gifting-cta-section";
 import { SITE_URL, BRAND_NAME, DEFAULT_OG_IMAGE } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/json-ld";
 
 export const metadata: Metadata = {
-  title: "AJVAS Chocolates — Premium Chocolate Gifting",
+  title: {
+    absolute: "AJVAS Chocolates | Online Chocolate Store & Gift Hampers, Vatakara",
+  },
   description:
-    "Discover premium handcrafted chocolates, luxury gift hampers and elegant chocolate gifts from AJVAS Chocolates. Shop curated chocolate gifting across India.",
+    "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vatakara, Kerala. Custom online chocolate gifting with fast Kerala & pan-India delivery.",
   alternates: {
     canonical: SITE_URL,
   },
@@ -28,23 +31,23 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: SITE_URL,
     siteName: BRAND_NAME,
-    title: "AJVAS Chocolates — Premium Chocolate Gifting",
+    title: "AJVAS Chocolates | Online Chocolate Store & Luxury Gift Hampers",
     description:
-      "Discover premium handcrafted chocolates, luxury gift hampers and elegant chocolate gifts from AJVAS Chocolates. Shop curated chocolate gifting across India.",
+      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vatakara, Kerala. Personalized online chocolate gifting delivered across India.",
     images: [
       {
         url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "AJVAS Chocolates Brand Logo & Luxury Gifting",
+        alt: "AJVAS Chocolates — Online Chocolate Store & Luxury Gift Hampers, Vatakara, India",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "AJVAS Chocolates — Premium Chocolate Gifting",
+    title: "AJVAS Chocolates | Online Chocolate Store & Luxury Gift Hampers",
     description:
-      "Discover premium handcrafted chocolates, luxury gift hampers and elegant chocolate gifts from AJVAS Chocolates. Shop curated chocolate gifting across India.",
+      "Shop handcrafted chocolates & luxury gift hampers online from AJVAS Chocolates, Vatakara, Kerala. Personalized online chocolate gifting delivered across India.",
     images: [DEFAULT_OG_IMAGE],
   },
 };
@@ -67,8 +70,26 @@ export default async function HomePage() {
   const giftingCtaSection = sections["gifting_cta"] || null;
   const testimonialsSection = sections["testimonials"] || null;
 
+  const featuredListSchema =
+    products.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: "Best Selling Chocolate Gift Hampers & Confections",
+          url: SITE_URL,
+          numberOfItems: Math.min(products.length, 8),
+          itemListElement: products.slice(0, 8).map((product, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            url: `${SITE_URL}/products/${product.slug}`,
+            name: product.name,
+          })),
+        }
+      : null;
+
   return (
     <div className="flex flex-col min-h-screen bg-[#120805] text-[#faf4f0] selection:bg-[#fb0b88] selection:text-white">
+      {featuredListSchema && <JsonLd data={featuredListSchema} />}
       {/* Header with Navigation & Announcement Bar */}
       <Header />
 
@@ -100,7 +121,7 @@ export default async function HomePage() {
       </main>
 
       {/* Footer with Mobile Accordion */}
-      <Footer />
+      <Footer categories={categories} />
     </div>
   );
 }

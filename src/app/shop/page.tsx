@@ -2,19 +2,19 @@ import type { Metadata } from "next";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { ShopCollectionsClient } from "@/components/shop/shop-collections-client";
-import { 
-  getActiveCategoriesResult, 
-  getActiveProductsResult 
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  getActiveCategoriesResult,
+  getActiveProductsResult,
 } from "@/lib/supabase/catalog";
-
 import { SITE_URL, BRAND_NAME, DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Shop Premium Chocolates & Gift Hampers",
+  title: "Chocolates Online Store & Luxury Gift Hampers",
   description:
-    "Explore chocolate gift hampers, keepsake boxes, artisanal truffles, and curated confections for celebrations and memorable moments. Pan-India courier delivery.",
+    "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vatakara with pan-India delivery.",
   alternates: {
     canonical: `${SITE_URL}/shop`,
   },
@@ -23,57 +23,100 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: `${SITE_URL}/shop`,
     siteName: BRAND_NAME,
-    title: "Shop Premium Chocolates & Gift Hampers | AJVAS Chocolates",
+    title: "Chocolates Online Store & Luxury Gift Hampers | AJVAS Chocolates",
     description:
-      "Explore chocolate gift hampers, keepsake boxes, artisanal truffles, and curated confections for celebrations and memorable moments. Pan-India courier delivery.",
+      "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vatakara with pan-India delivery.",
     images: [
       {
         url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "Shop AJVAS Chocolates Collections & Hampers",
+        alt: "Shop AJVAS Chocolates Online Store & Gift Hampers",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Shop Premium Chocolates & Gift Hampers | AJVAS Chocolates",
+    title: "Chocolates Online Store & Luxury Gift Hampers | AJVAS Chocolates",
     description:
-      "Explore chocolate gift hampers, keepsake boxes, artisanal truffles, and curated confections for celebrations and memorable moments. Pan-India courier delivery.",
+      "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vatakara with pan-India delivery.",
     images: [DEFAULT_OG_IMAGE],
   },
 };
 
-
 export default async function ShopPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ category?: string }>;
+  searchParams?: Promise<{ category?: string; q?: string }>;
 }) {
   const resolvedParams = searchParams ? await searchParams : {};
   const initialCategory = resolvedParams?.category || null;
+  const initialQuery = resolvedParams?.q?.trim() || "";
 
   const [categoriesRes, productsRes] = await Promise.all([
     getActiveCategoriesResult(),
     getActiveProductsResult(100),
   ]);
 
-  const queryError = !categoriesRes.success || !productsRes.success 
-    ? (categoriesRes.error || productsRes.error || "Failed to load catalog records")
-    : null;
+  const queryError =
+    !categoriesRes.success || !productsRes.success
+      ? categoriesRes.error || productsRes.error || "Failed to load catalog records"
+      : null;
+
+  const shopUrl = `${SITE_URL}/shop`;
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: SITE_URL,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Shop Chocolates & Gift Hampers",
+        item: shopUrl,
+      },
+    ],
+  };
+
+  const collectionPageSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "AJVAS Chocolates Online Store & Gift Hampers",
+    url: shopUrl,
+    description:
+      "Shop luxury chocolate gift hampers, keepsake boxes, and handcrafted chocolates online with Kerala and pan-India courier delivery.",
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: productsRes.data.length,
+      itemListElement: productsRes.data.slice(0, 30).map((product, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        url: `${SITE_URL}/products/${product.slug}`,
+        name: product.name,
+      })),
+    },
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#120805] text-[#faf4f0]">
+      <JsonLd data={[breadcrumbSchema, collectionPageSchema]} />
       <Header />
       <main id="main-content" className="flex-1">
         <ShopCollectionsClient
           initialCategories={categoriesRes.data}
           initialProducts={productsRes.data}
           initialCategory={initialCategory}
+          initialQuery={initialQuery}
           error={queryError}
         />
       </main>
-      <Footer />
+      <Footer categories={categoriesRes.data} />
     </div>
   );
 }

@@ -3,23 +3,14 @@ import { SITE_URL } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
-      userAgent: "*",
-      allow: [
-        "/",
-        "/shop",
-        "/products/",
-        "/about",
-        "/contact",
-        "/faq",
-        "/care-instructions",
-        "/shipping-delivery",
-        "/refund-returns",
-        "/privacy-policy",
-        "/terms-conditions",
-      ],
-      disallow: ["/admin/", "/api/"],
-    },
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: ["/admin/", "/api/", "/checkout/", "/cart", "/wishlist"],
+      },
+    ],
     sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

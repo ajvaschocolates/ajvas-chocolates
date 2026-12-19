@@ -43,9 +43,9 @@ export function UspStrip() {
                     <IconComp className="w-5 h-5 stroke-[1.75] transition-transform duration-300 group-hover:scale-105" />
                   </div>
                   <div className="flex flex-col">
-                    <h4 className="font-heading text-sm sm:text-base  text-[#faf4f0] leading-snug">
+                    <h3 className="font-heading text-sm sm:text-base  text-[#faf4f0] leading-snug">
                       {item.title}
-                    </h4>
+                    </h3>
                     <p className="font-sans text-xs text-[#d0c4b8]/75 mt-0.5 font-normal">
                       {item.subtitle}
                     </p>
