@@ -75,20 +75,27 @@ export function CustomerAddressStep({
         {/* Mobile Phone */}
         <div className="space-y-1.5">
           <label htmlFor="phone" className="font-semibold uppercase tracking-wider text-[#faf4f0] block">
-            Mobile Phone <span className="text-[#fb0b88]">*</span>
+            Recipient Mobile (India) <span className="text-[#fb0b88]">*</span>
           </label>
           <input
             id="phone"
             type="tel"
+            inputMode="numeric"
             maxLength={10}
             value={formData.phone}
             onChange={(e) => onChange("phone", e.target.value.replace(/\D/g, ""))}
-            placeholder="Mobile Phone"
+            placeholder="10-digit Indian mobile number"
             className={`w-full px-4 py-3 min-h-[44px] bg-[#140b07] rounded-md text-sm font-sans text-[#faf4f0] placeholder:text-transparent sm:placeholder:text-[#a39085]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fb0b88] ${
               errors.phone ? "ring-1 ring-[#fb0b88]" : ""
             }`}
           />
-          {errors.phone && <p className="text-[#fb0b88] text-[11px]">{errors.phone}</p>}
+          {errors.phone ? (
+            <p className="text-[#fb0b88] text-[11px]">{errors.phone}</p>
+          ) : (
+            <p className="text-[11px] text-[#a39085]">
+              10-digit Indian number for courier delivery (gifting from abroad? Enter the recipient&apos;s number in India).
+            </p>
+          )}
         </div>
 
         {/* Email Address */}
@@ -107,7 +114,13 @@ export function CustomerAddressStep({
               errors.email ? "ring-1 ring-[#fb0b88]" : ""
             }`}
           />
-          {errors.email && <p className="text-[#fb0b88] text-[11px]">{errors.email}</p>}
+          {errors.email ? (
+            <p className="text-[#fb0b88] text-[11px]">{errors.email}</p>
+          ) : (
+            <p className="text-[11px] text-[#a39085]">
+              For your payment receipt &amp; updates (recommended when ordering from abroad).
+            </p>
+          )}
         </div>
 
         {/* Address Line 1 */}

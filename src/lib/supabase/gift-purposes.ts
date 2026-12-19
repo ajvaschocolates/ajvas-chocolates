@@ -1,5 +1,7 @@
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { getSupabaseEnv } from "@/lib/supabase/env";
 import type {
   GiftPurpose,
   GiftPurposeSettings,
@@ -133,7 +135,8 @@ export function validateGiftPurposeSelection(
  */
 export async function getGiftPurposeConfig(): Promise<GiftPurposeConfig> {
   try {
-    const supabase = await createServerClient();
+    const { supabaseUrl, supabasePublishableKey } = getSupabaseEnv();
+    const supabase = createSupabaseClient(supabaseUrl, supabasePublishableKey);
 
     // 1. Fetch active options
     const { data: optionsData, error: optionsError } = await supabase
