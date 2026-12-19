@@ -43,7 +43,7 @@ export async function generateMetadata({
   const rawDescription =
     product.description && product.description.trim().length > 0
       ? product.description
-      : `Buy ${product.name}${product.category?.name ? ` (${product.category.name})` : ""} online from ${BRAND_NAME}, Vatakara. Handcrafted chocolate gifting with Kerala & pan-India courier delivery.`;
+      : `Buy ${product.name}${product.category?.name ? ` (${product.category.name})` : ""} online from ${BRAND_NAME}, Vengara, Kerala. Handcrafted chocolate gifting with Kerala & pan-India courier delivery.`;
   const description = truncateDescription(rawDescription, 155);
 
   const productUrl = `${SITE_URL}/products/${product.slug}`;
@@ -123,7 +123,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const schemaDescription =
     product.description && product.description.trim().length > 0
       ? product.description.trim()
-      : `Handcrafted ${product.name}${product.category?.name ? ` from our ${product.category.name} collection` : ""} by ${BRAND_NAME}, Vatakara, Kerala. Personalized chocolate gift hampers delivered across India.`;
+      : `Handcrafted ${product.name}${product.category?.name ? ` from our ${product.category.name} collection` : ""} by ${BRAND_NAME}, Vengara, Malappuram, Kerala. Personalized chocolate gift hampers delivered across India.`;
 
   const productSchema = {
     "@context": "https://schema.org",

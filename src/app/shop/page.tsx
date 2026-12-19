@@ -12,9 +12,9 @@ import { SITE_URL, BRAND_NAME, DEFAULT_OG_IMAGE } from "@/lib/seo";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Chocolates Online Store & Luxury Gift Hampers",
+  title: "Chocolates Online Store & Sweet Gift Hampers — Kerala & India",
   description:
-    "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vatakara with pan-India delivery.",
+    "Shop Kerala's luxury chocolate store online for sweet giftings, chocolate gift hampers & keepsake boxes. Order from anywhere in the world for fast Kerala & pan-India delivery.",
   alternates: {
     canonical: `${SITE_URL}/shop`,
   },
@@ -23,23 +23,23 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: `${SITE_URL}/shop`,
     siteName: BRAND_NAME,
-    title: "Chocolates Online Store & Luxury Gift Hampers | AJVAS Chocolates",
+    title: "Chocolates Online Store & Sweet Gift Hampers — Kerala & India | AJVAS Chocolates",
     description:
-      "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vatakara with pan-India delivery.",
+      "Shop Kerala's luxury chocolate store online for sweet giftings, chocolate gift hampers & keepsake boxes. Order from anywhere in the world for fast Kerala & pan-India delivery.",
     images: [
       {
         url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "Shop AJVAS Chocolates Online Store & Gift Hampers",
+        alt: "Shop AJVAS Chocolates Online Store & Sweet Gift Hampers in Kerala & India",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Chocolates Online Store & Luxury Gift Hampers | AJVAS Chocolates",
+    title: "Chocolates Online Store & Sweet Gift Hampers — Kerala & India | AJVAS Chocolates",
     description:
-      "Browse our online chocolate store for luxury chocolate gift hampers, keepsake boxes & handcrafted truffles. Custom chocolate gifting from Vatakara with pan-India delivery.",
+      "Shop Kerala's luxury chocolate store online for sweet giftings, chocolate gift hampers & keepsake boxes. Order from anywhere in the world for fast Kerala & pan-India delivery.",
     images: [DEFAULT_OG_IMAGE],
   },
 };

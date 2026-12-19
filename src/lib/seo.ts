@@ -5,30 +5,31 @@ const rawSiteUrl =
 
 export const SITE_URL = rawSiteUrl.replace(/\/+$/, "");
 export const BRAND_NAME = "AJVAS Chocolates";
-export const BRAND_TAGLINE = "Online Chocolate Store & Luxury Gift Hampers";
+export const BRAND_TAGLINE =
+  "Kerala's Luxury Chocolate Shop & Online Sweet Gifting Store in India";
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/opengraph-image`;
 export const BRAND_LOGO_URL = `${SITE_URL}/ajvaslogo-png.png`;
 
 export const BUSINESS_INFO = {
   name: BRAND_NAME,
   alternateName: [
-    "AJVAS Chocolates Vatakara",
-    "AJVAS Chocolates Online Store",
-    "AJVAS Chocolate Gift Hampers",
+    "AJVAS Chocolates Kerala",
+    "AJVAS Chocolates Vengara",
+    "AJVAS Chocolates Online Store India",
+    "AJVAS Sweet Gifting & Chocolate Gift Hampers",
   ],
-  locality: "Vatakara",
-  alternateLocality: "Vadakara",
-  district: "Kozhikode",
+  locality: "Vengara",
+  district: "Malappuram",
   region: "Kerala",
   country: "IN",
   countryName: "India",
   priceRange: "₹₹",
   currenciesAccepted: "INR",
-  paymentAccepted: "UPI, Credit Card, Debit Card, Net Banking, Razorpay",
+  paymentAccepted: "UPI, Credit Card, Debit Card, International Cards, Net Banking, Razorpay",
   telephone: process.env.NEXT_PUBLIC_BUSINESS_PHONE?.trim() || undefined,
   email: process.env.NEXT_PUBLIC_BUSINESS_EMAIL?.trim() || undefined,
   streetAddress: process.env.NEXT_PUBLIC_BUSINESS_STREET?.trim() || undefined,
-  postalCode: process.env.NEXT_PUBLIC_BUSINESS_PINCODE?.trim() || "673101",
+  postalCode: process.env.NEXT_PUBLIC_BUSINESS_PINCODE?.trim() || "676304",
   socialProfiles: [
     process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim(),
     process.env.NEXT_PUBLIC_FACEBOOK_URL?.trim(),
@@ -38,22 +39,32 @@ export const BUSINESS_INFO = {
 
 export const PRIMARY_SEO_KEYWORDS = [
   "AJVAS Chocolates",
+  "chocolate shop in Kerala",
+  "best chocolate shop in Kerala",
+  "online chocolate shop Kerala",
+  "chocolate shop in India",
   "chocolates online store",
   "online chocolate store India",
-  "chocolates shop in Vatakara",
-  "chocolate shop in Vadakara",
-  "chocolates Kozhikode",
+  "chocolates shop in Vengara",
+  "chocolate shop in Malappuram",
   "chocolate gifting",
   "online chocolate gifting",
+  "sweet gifting",
+  "online sweet gifting Kerala",
+  "sweet gift hampers India",
   "chocolate gift hampers",
-  "luxury gift hampers India",
+  "luxury gift hampers Kerala",
+  "send chocolates to Kerala",
+  "send gift hampers to Kerala",
+  "send sweet gifts to Kerala from abroad",
+  "send gifts to Kerala from UAE Dubai UK USA",
+  "NRI gift delivery Kerala",
   "custom chocolate hampers",
   "personalized chocolate gifts",
-  "buy chocolates online Kerala",
-  "birthday chocolate hampers",
-  "wedding chocolate favours",
-  "corporate chocolate gifting",
-  "festive chocolate gift boxes",
+  "birthday chocolate hampers Kerala",
+  "wedding chocolate favours Kerala",
+  "Eid Onam Christmas gift hampers Kerala",
+  "corporate chocolate gifting India",
   "handcrafted chocolates India",
 ];
 
@@ -65,7 +76,7 @@ export function truncateDescription(
   maxLength: number = 155
 ): string {
   if (!text) {
-    return "Shop handcrafted chocolates, luxury chocolate gift hampers, and personalized online chocolate gifting from AJVAS Chocolates, Vatakara. Fast Kerala & pan-India delivery.";
+    return "Kerala's luxury chocolate shop & online sweet gifting store. Order handcrafted chocolate gift hampers from anywhere in the world for fast Kerala & pan-India delivery.";
   }
 
   // Clean newlines, tabs, multiple spaces, and quotes

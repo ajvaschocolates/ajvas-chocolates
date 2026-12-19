@@ -284,7 +284,7 @@ export function ShopCollectionsClient({
                   Shop Luxury Chocolate Hampers
                 </h1>
                 <p className="font-sans text-xs sm:text-sm text-[#d0c4b8]/85 leading-relaxed">
-                  Discover hand-curated chocolate gift hampers, keepsake presentation boxes, and artisanal confections crafted with precision at our chocolate shop in Vatakara, Kerala. Perfect for celebrations, online chocolate gifting, and thoughtful deliveries across India.
+                  Discover hand-curated chocolate gift hampers, keepsake presentation boxes, and all items of sweet gifting crafted in Vengara, Malappuram, Kerala. Order online from anywhere in the world for fast delivery across Kerala and India.
                 </p>
                 {searchQuery.trim() && (
                   <div className="mt-3 inline-flex items-center gap-2 rounded-sm bg-[#1f110c] px-3 py-1.5 text-xs text-[#faf4f0]">

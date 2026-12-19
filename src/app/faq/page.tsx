@@ -13,7 +13,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "FAQ — Online Chocolate Delivery & Gift Hampers",
   description:
-    "Frequently asked questions about ordering chocolates online from AJVAS Chocolates, Vatakara — custom gift hampers, Kerala & pan-India courier delivery, and storage care.",
+    "Frequently asked questions about ordering chocolates online from AJVAS Chocolates, Vengara, Malappuram — custom gift hampers, Kerala & pan-India courier delivery, and storage care.",
   alternates: {
     canonical: `${SITE_URL}/faq`,
   },
@@ -24,14 +24,14 @@ export const metadata: Metadata = {
     siteName: BRAND_NAME,
     title: `FAQ — Online Chocolate Delivery & Gift Hampers | ${BRAND_NAME}`,
     description:
-      "Frequently asked questions about ordering chocolates online from AJVAS Chocolates, Vatakara — custom gift hampers, Kerala & pan-India courier delivery, and storage care.",
+      "Frequently asked questions about ordering chocolates online from AJVAS Chocolates, Vengara, Malappuram — custom gift hampers, Kerala & pan-India courier delivery, and storage care.",
     images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: `FAQ — Online Chocolate Delivery & Gift Hampers | ${BRAND_NAME}`,
     description:
-      "Frequently asked questions about ordering chocolates online from AJVAS Chocolates, Vatakara — custom gift hampers, Kerala & pan-India courier delivery, and storage care.",
+      "Frequently asked questions about ordering chocolates online from AJVAS Chocolates, Vengara, Malappuram — custom gift hampers, Kerala & pan-India courier delivery, and storage care.",
     images: [DEFAULT_OG_IMAGE],
   },
 };

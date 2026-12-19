@@ -11,9 +11,9 @@ import { SITE_URL, BRAND_NAME, DEFAULT_OG_IMAGE } from "@/lib/seo";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "About Us — Artisanal Chocolate Shop in Vatakara, Kerala",
+  title: "About Us — Artisanal Chocolate Shop in Vengara, Kerala",
   description:
-    "Discover the story behind AJVAS Chocolates in Vatakara, Kerala — handcrafted chocolates, luxury gift hampers, and online chocolate gifting delivered across India.",
+    "Discover the story behind AJVAS Chocolates in Vengara, Malappuram, Kerala — handcrafted chocolates, luxury gift hampers, and online chocolate gifting delivered across India.",
   alternates: {
     canonical: `${SITE_URL}/about`,
   },
@@ -22,16 +22,16 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: `${SITE_URL}/about`,
     siteName: BRAND_NAME,
-    title: `About Us — Artisanal Chocolate Shop in Vatakara | ${BRAND_NAME}`,
+    title: `About Us — Artisanal Chocolate Shop in Vengara | ${BRAND_NAME}`,
     description:
-      "Discover the story behind AJVAS Chocolates in Vatakara, Kerala — handcrafted chocolates, luxury gift hampers, and online chocolate gifting delivered across India.",
+      "Discover the story behind AJVAS Chocolates in Vengara, Malappuram, Kerala — handcrafted chocolates, luxury gift hampers, and online chocolate gifting delivered across India.",
     images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `About Us — Artisanal Chocolate Shop in Vatakara | ${BRAND_NAME}`,
+    title: `About Us — Artisanal Chocolate Shop in Vengara | ${BRAND_NAME}`,
     description:
-      "Discover the story behind AJVAS Chocolates in Vatakara, Kerala — handcrafted chocolates, luxury gift hampers, and online chocolate gifting delivered across India.",
+      "Discover the story behind AJVAS Chocolates in Vengara, Malappuram, Kerala — handcrafted chocolates, luxury gift hampers, and online chocolate gifting delivered across India.",
     images: [DEFAULT_OG_IMAGE],
   },
 };
@@ -55,7 +55,7 @@ export default async function AboutPage() {
     name: `About ${BRAND_NAME}`,
     url: `${SITE_URL}/about`,
     description:
-      "Learn about AJVAS Chocolates, a handcrafted chocolate shop in Vatakara (Vadakara), Kerala crafting luxury chocolate gift hampers for pan-India delivery.",
+      "Learn about AJVAS Chocolates, a handcrafted chocolate shop in Vengara, Malappuram, Kerala crafting luxury chocolate gift hampers for pan-India delivery.",
   };
 
   const breadcrumbSchema = {
@@ -78,13 +78,13 @@ export default async function AboutPage() {
           <section className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
             <div>
               <span className="mb-3 block font-sans text-xs font-semibold uppercase tracking-widest text-[#fb0b88]">
-                Our Story • Vatakara, Kerala
+                Our Story • Vengara, Kerala
               </span>
               <h1 className="mb-5 font-pally text-3xl sm:text-4xl leading-tight text-[#faf4f0]">
                 About AJVAS Chocolates
               </h1>
               <p className="max-w-lg font-sans text-sm leading-relaxed text-[#d0c4b8]/80">
-                Born in Vatakara, Kozhikode from a passion for artisanal craftsmanship and
+                Born in Vengara, Malappuram from a passion for artisanal craftsmanship and
                 thoughtful gifting, AJVAS Chocolates crafts luxury chocolate gift hampers and
                 handcrafted confections delivered across Kerala and India.
               </p>
@@ -93,7 +93,7 @@ export default async function AboutPage() {
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-sm bg-[#1f110c]">
               <Image
                 src="/about-image.jpeg"
-                alt="AJVAS Chocolates luxury gift hampers crafted in Vatakara, Kerala"
+                alt="AJVAS Chocolates luxury gift hampers crafted in Vengara, Malappuram, Kerala"
                 fill
                 priority
                 sizes="(min-width: 1024px) 50vw, 100vw"
@@ -136,10 +136,10 @@ export default async function AboutPage() {
                 Shop Now
               </Link>
               <Link
-                href="/chocolate-shop-vatakara"
+                href="/chocolate-shop-vengara"
                 className="inline-block rounded-sm border border-amber-200/30 px-7 py-3.5 font-sans text-xs font-semibold uppercase tracking-[0.16em] text-amber-200 transition-colors hover:border-[#fb0b88] hover:text-white"
               >
-                Vatakara Chocolate Shop
+                Vengara Chocolate Shop
               </Link>
             </div>
           </section>
