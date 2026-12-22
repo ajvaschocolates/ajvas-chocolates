@@ -360,6 +360,30 @@ export default function ProductQuickViewModal({
                 </div>
               )}
 
+              {/* Selected Gift Box (if customer chose one) */}
+              {(currentItem?.gift_box_name || currentItem?.gift_box_image_url) && (
+                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-300 text-xs flex items-center gap-3">
+                  {currentItem.gift_box_image_url && (
+                    <div className="w-12 h-12 rounded-lg overflow-hidden border border-amber-300 bg-white shrink-0">
+                      <img
+                        src={currentItem.gift_box_image_url}
+                        alt={currentItem.gift_box_name || "Selected Gift Box"}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                      <Box className="w-3.5 h-3.5 text-amber-700" />
+                      <span>Selected Gift Box</span>
+                    </span>
+                    <p className="font-sans text-xs font-bold text-cocoa-950 mt-0.5">
+                      {currentItem.gift_box_name || "Selected Gift Box"}
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Item-Level Gift Customization */}
               {itemCustomization ? (
                 <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-300 text-xs space-y-1.5">

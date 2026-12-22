@@ -19,7 +19,12 @@ import {
   DEFAULT_GIFT_PURPOSE_SETTINGS,
 } from "@/types/gift-purpose";
 import { resolveInitialGiftSelection } from "@/lib/gift-purpose-selection";
-import { calculateStateShippingAction } from "@/app/checkout/actions";
+import { calculateCumulativeVisibleWeightGrams } from "@/lib/utils/weight";
+import {
+  calculateStateShippingAction,
+  syncCheckoutItemsMetaAction,
+  type CheckoutProductMeta,
+} from "@/app/checkout/actions";
 import { CustomerAddressStep } from "./customer-address-step";
 import { PaymentActionStep } from "./payment-action-step";
 import { CheckoutSummary } from "./checkout-summary";
@@ -134,11 +139,13 @@ export function CheckoutView({ giftPurposeConfig }: CheckoutViewProps = {}) {
             unitPrice: effectiveBuyNowItem.unitPrice,
             discountedUnitPrice: effectiveBuyNowItem.discountedUnitPrice,
             quantity: effectiveBuyNowItem.quantity,
-            weightGrams: effectiveBuyNowItem.weightGrams ?? 500,
+            weightGrams: effectiveBuyNowItem.weightGrams ?? 0,
+            showWeight: effectiveBuyNowItem.showWeight,
             imageUrl: effectiveBuyNowItem.imageUrl,
             categoryName: effectiveBuyNowItem.categoryName,
             customization: effectiveBuyNowItem.customization,
             customDescription: effectiveBuyNowItem.customDescription,
+            giftBox: effectiveBuyNowItem.giftBox,
           },
         ];
       }
@@ -147,13 +154,54 @@ export function CheckoutView({ giftPurposeConfig }: CheckoutViewProps = {}) {
     return cartItems;
   }, [isBuyNowMode, effectiveBuyNowItem, cartItems]);
 
-  // Total weight in grams (sum of quantity * weightGrams)
-  const totalWeightGrams = useMemo(() => {
-    return activeItems.reduce((acc, item) => {
-      const weight = item.weightGrams || 500;
-      return acc + weight * item.quantity;
-    }, 0);
+  // Authoritative product metadata (live show_weight, weight_grams, and in-stock gift boxes)
+  const [liveProductMeta, setLiveProductMeta] = useState<
+    Record<string, CheckoutProductMeta>
+  >({});
+
+  const activeProductIdsKey = useMemo(() => {
+    return Array.from(new Set(activeItems.map((i) => i.productId)))
+      .sort()
+      .join(",");
   }, [activeItems]);
+
+  useEffect(() => {
+    if (!activeProductIdsKey) {
+      setLiveProductMeta({});
+      return;
+    }
+    let cancelled = false;
+    const ids = activeProductIdsKey.split(",").filter(Boolean);
+    syncCheckoutItemsMetaAction(ids)
+      .then((res) => {
+        if (!cancelled && res.success) {
+          setLiveProductMeta(res.products);
+        }
+      })
+      .catch(() => {
+        // Fallback silently to item snapshot metadata
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeProductIdsKey]);
+
+  // Detect any selected gift box that was marked Out of Stock or removed from the product
+  const unavailableGiftBoxItems = useMemo(() => {
+    return activeItems.filter((item) => {
+      if (!item.giftBox?.id) return false;
+      const meta = liveProductMeta[item.productId];
+      if (!meta) return false;
+      return !meta.availableGiftBoxIds.includes(item.giftBox.id);
+    });
+  }, [activeItems, liveProductMeta]);
+
+  const hasUnavailableGiftBox = unavailableGiftBoxItems.length > 0;
+
+  // Cumulative visible weight in grams (only includes items with weight display enabled)
+  const totalWeightGrams = useMemo(() => {
+    return calculateCumulativeVisibleWeightGrams(activeItems, liveProductMeta);
+  }, [activeItems, liveProductMeta]);
 
   // Subtotal calculation
   const subtotal = useMemo(() => {
@@ -367,7 +415,8 @@ export function CheckoutView({ giftPurposeConfig }: CheckoutViewProps = {}) {
   const canProceedToPayment =
     isFormValid &&
     shippingAmount !== null &&
-    shippingState === "calculated";
+    shippingState === "calculated" &&
+    !hasUnavailableGiftBox;
 
   const totalPayable =
     shippingAmount !== null ? subtotal + shippingAmount + customFee : null;
@@ -487,6 +536,42 @@ export function CheckoutView({ giftPurposeConfig }: CheckoutViewProps = {}) {
           </ol>
 
           {/* Two-column layout */}
+          {hasUnavailableGiftBox && (
+            <div
+              role="alert"
+              className="rounded-sm border border-[#fb0b88]/60 bg-[#3d101e] p-4 text-xs text-[#faf4f0] flex items-start gap-3"
+            >
+              <AlertCircle className="w-5 h-5 text-[#fb0b88] shrink-0 mt-0.5" />
+              <div className="space-y-1.5">
+                <p className="font-bold text-sm text-white">
+                  Selected Gift Box Out of Stock
+                </p>
+                <p className="text-[#f3d4df] leading-relaxed">
+                  The gift box previously selected for{" "}
+                  <strong>
+                    {unavailableGiftBoxItems
+                      .map((i) => `"${i.name}" (${i.giftBox?.name})`)
+                      .join(", ")}
+                  </strong>{" "}
+                  is no longer in stock. Please revisit the product page to choose an available gift box before completing payment.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {unavailableGiftBoxItems.map((item, idx) =>
+                    item.slug ? (
+                      <Link
+                        key={`${item.productId}-${idx}`}
+                        href={`/products/${item.slug}`}
+                        className="inline-flex items-center px-3 py-1.5 rounded-sm bg-[#fb0b88] text-white font-semibold text-[11px] hover:bg-[#d90974] transition-colors"
+                      >
+                        Choose another box for {item.name}
+                      </Link>
+                    ) : null
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
             {/* Left: steps */}
             <div className="flex flex-col gap-8 lg:col-span-7">
@@ -762,7 +847,7 @@ export function CheckoutView({ giftPurposeConfig }: CheckoutViewProps = {}) {
                 }
               }
             }}
-            disabled={activeItems.length === 0}
+            disabled={activeItems.length === 0 || hasUnavailableGiftBox}
             className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#fb0b88] px-6 font-sans text-xs font-bold uppercase tracking-widest text-white shadow-lg shadow-[#fb0b88]/25 transition-all hover:bg-[#d90974] active:scale-95 disabled:opacity-50"
           >
             <CreditCard className="h-4 w-4" />

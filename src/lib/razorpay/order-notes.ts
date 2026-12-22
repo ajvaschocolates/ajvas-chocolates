@@ -12,6 +12,7 @@ export interface CompactOrderItemNote {
   productId: string;
   quantity: number;
   unitPrice: number;
+  giftBoxId?: string;
 }
 
 export interface CompactPricingNote {
@@ -43,7 +44,10 @@ export function encodeOrderItemsForRazorpayNotes(
     if (!productId) continue;
     const qty = Math.max(1, Math.round(Number(item.quantity) || 1));
     const unitPrice = Math.max(0, Number(item.unitPrice) || 0);
-    const token = `${productId}~${qty}~${unitPrice}`;
+    const giftBoxId = (item.giftBoxId || "").trim();
+    const token = giftBoxId
+      ? `${productId}~${qty}~${unitPrice}~${giftBoxId}`
+      : `${productId}~${qty}~${unitPrice}`;
 
     if (token.length > MAX_NOTE_VALUE_LEN) continue;
 
@@ -92,6 +96,7 @@ export function parseOrderItemsFromRazorpayNotes(
       const productId = parts[0].trim();
       const quantity = parseInt(parts[1], 10);
       const unitPrice = parts.length >= 3 ? parseFloat(parts[2]) : NaN;
+      const giftBoxId = parts.length >= 4 && parts[3].trim() ? parts[3].trim() : undefined;
 
       if (!productId || !Number.isInteger(quantity) || quantity <= 0 || quantity > 99) {
         continue;
@@ -101,6 +106,7 @@ export function parseOrderItemsFromRazorpayNotes(
         productId,
         quantity,
         unitPrice: Number.isFinite(unitPrice) && unitPrice >= 0 ? unitPrice : 0,
+        ...(giftBoxId ? { giftBoxId } : {}),
       });
     }
   }

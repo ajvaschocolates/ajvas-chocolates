@@ -32,15 +32,39 @@ async function persistWebhookOrderItems(
     if (existingItems && existingItems.length > 0) return;
 
     const uniqueIds = Array.from(new Set(parsedItems.map((i) => i.productId)));
+    const uniqueBoxIds = Array.from(
+      new Set(
+        parsedItems
+          .map((i) => i.giftBoxId)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+
     const { data: dbProducts } = await supabase
       .from("products")
       .select("id, name, slug, price, discount_type, discount_value, weight_grams")
       .in("id", uniqueIds);
 
+    const giftBoxMap = new Map<string, { id: string; name: string; image_url: string }>();
+    if (uniqueBoxIds.length > 0) {
+      try {
+        const { data: dbBoxes } = await supabase
+          .from("gift_boxes")
+          .select("id, name, image_url")
+          .in("id", uniqueBoxIds);
+        for (const b of dbBoxes || []) {
+          giftBoxMap.set(b.id, b);
+        }
+      } catch {
+        // Ignore if gift_boxes table does not exist yet
+      }
+    }
+
     const productMap = new Map((dbProducts || []).map((p) => [p.id, p]));
 
     const itemsToInsert = parsedItems.map((entry) => {
       const prod = productMap.get(entry.productId);
+      const box = entry.giftBoxId ? giftBoxMap.get(entry.giftBoxId) : undefined;
       let resolvedUnitPrice = entry.unitPrice;
       if (resolvedUnitPrice <= 0 && prod) {
         let price = Number(prod.price) || 0;
@@ -62,6 +86,13 @@ async function persistWebhookOrderItems(
         discount_amount: 0,
         line_total: resolvedUnitPrice * entry.quantity,
         weight_grams: Number(prod?.weight_grams) || 500,
+        ...(box
+          ? {
+              gift_box_id: box.id,
+              gift_box_name: box.name,
+              gift_box_image_url: box.image_url,
+            }
+          : {}),
       };
     });
 
@@ -70,7 +101,23 @@ async function persistWebhookOrderItems(
       .insert(itemsToInsert);
 
     if (itemsErr) {
-      console.error("[Razorpay Webhook] Failed to insert recovered order_items:", itemsErr.message);
+      if (itemsErr.code === "PGRST204" || itemsErr.message?.includes("gift_box_")) {
+        const fallbackItems = itemsToInsert.map((item) => {
+          const copy = { ...item } as Record<string, unknown>;
+          delete copy.gift_box_id;
+          delete copy.gift_box_name;
+          delete copy.gift_box_image_url;
+          return copy;
+        });
+        const { error: retryErr } = await supabase
+          .from("order_items")
+          .insert(fallbackItems);
+        if (retryErr) {
+          console.error("[Razorpay Webhook] Failed fallback insert order_items:", retryErr.message);
+        }
+      } else {
+        console.error("[Razorpay Webhook] Failed to insert recovered order_items:", itemsErr.message);
+      }
     }
   } catch (err) {
     console.warn("[Razorpay Webhook] Order items recovery warning:", err);

@@ -4,7 +4,9 @@ import { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Product, Category, ProductImage } from "@/types/catalog";
+import type { GiftBox } from "@/types/gift-box";
 import ProductImagesManager from "./ProductImagesManager";
+import GiftBoxMultiSelect from "./GiftBoxMultiSelect";
 import ProductCreateImageUploader, {
   UploadedImageItem,
 } from "./ProductCreateImageUploader";
@@ -30,12 +32,16 @@ interface ProductFormClientProps {
   mode: "create" | "edit";
   product?: Product | null;
   categories: Category[];
+  availableGiftBoxes?: GiftBox[];
+  initialGiftBoxIds?: string[];
 }
 
 export default function ProductFormClient({
   mode,
   product,
   categories,
+  availableGiftBoxes = [],
+  initialGiftBoxIds = [],
 }: ProductFormClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -271,6 +277,14 @@ export default function ProductFormClient({
   const [imageUrl, setImageUrl] = useState(existingImageUrl);
   const [cloudinaryPublicId] = useState("");
 
+  // Selected Gift Boxes State (strictly limited to currently in-stock boxes)
+  const [selectedGiftBoxIds, setSelectedGiftBoxIds] = useState<string[]>(() => {
+    const inStockIdSet = new Set(
+      availableGiftBoxes.filter((b) => b.is_in_stock !== false).map((b) => b.id)
+    );
+    return initialGiftBoxIds.filter((id) => inStockIdSet.has(id));
+  });
+
   // Dedicated state for Create mode uploaded images
   const [uploadedCreateImages, setUploadedCreateImages] = useState<UploadedImageItem[]>([]);
 
@@ -372,6 +386,7 @@ export default function ProductFormClient({
     formData.append("shipping_kerala", shippingKerala);
     formData.append("shipping_tn_kar", shippingTnKar);
     formData.append("shipping_other", shippingOther);
+    formData.append("gift_box_ids", JSON.stringify(selectedGiftBoxIds));
 
     if (mode === "create") {
       const mainImg =
@@ -949,18 +964,24 @@ export default function ProductFormClient({
                     role="switch"
                     aria-checked={showWeight}
                     onClick={() => setShowWeight((prev) => !prev)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-burgundy/20 ${
-                      showWeight ? "bg-emerald-600" : "bg-cocoa-300"
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-1 ${
+                      showWeight
+                        ? "bg-emerald-600 border-emerald-700/30 focus:ring-emerald-500/40"
+                        : "bg-red-600 border-red-700/30 focus:ring-red-500/40"
                     }`}
                     aria-label="Toggle Show Weight on Product Page"
                   >
                     <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                        showWeight ? "translate-x-5" : "translate-x-0"
+                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                        showWeight ? "translate-x-5" : "translate-x-0.5"
                       }`}
                     />
                   </button>
-                  <span className="text-xs font-semibold text-cocoa-800 min-w-[65px]">
+                  <span
+                    className={`text-xs font-bold min-w-[65px] ${
+                      showWeight ? "text-emerald-700" : "text-red-600"
+                    }`}
+                  >
                     {showWeight ? "Enabled" : "Disabled"}
                   </span>
                 </div>
@@ -968,7 +989,30 @@ export default function ProductFormClient({
             </div>
           </section>
 
-          {/* Card 4: State Shipping Rates */}
+          {/* Card 4: Available Gift Boxes */}
+          <section className="bg-parchment-surface border border-parchment-border rounded-xl p-6 shadow-2xs space-y-4">
+            <div className="border-b border-parchment-border pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-sans text-lg font-bold text-cocoa-950">
+                  Gift Box Options
+                </h2>
+                <span className="text-[11px] font-medium text-cocoa-600">
+                  Only In-Stock Boxes Shown
+                </span>
+              </div>
+              <p className="text-xs text-cocoa-600 mt-1">
+                Select all gift boxes suitable for this product. Customers will choose from the selected boxes on the product page.
+              </p>
+            </div>
+
+            <GiftBoxMultiSelect
+              availableBoxes={availableGiftBoxes}
+              selectedIds={selectedGiftBoxIds}
+              onChange={setSelectedGiftBoxIds}
+            />
+          </section>
+
+          {/* Card 5: State Shipping Rates */}
           <section className="bg-parchment-surface border border-parchment-border rounded-xl p-6 shadow-2xs space-y-4">
             <div className="border-b border-parchment-border pb-3">
               <div className="flex items-center gap-2">

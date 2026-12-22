@@ -99,7 +99,7 @@ export function CartView() {
               <div className="divide-y divide-transparent">
                 {items.map((item, idx) => (
                   <CartItemRow
-                    key={`${item.productId}-${item.customization || "default"}-${item.customDescription || "nodesc"}-${idx}`}
+                    key={`${item.productId}-${item.giftBox?.id || "nobox"}-${item.customization || "default"}-${item.customDescription || "nodesc"}-${idx}`}
                     item={item}
                   />
                 ))}
