@@ -77,6 +77,49 @@ export function generateSignedUploadParams(
   };
 }
 
+/**
+ * Server-side helper to generate SHA-256 signed upload parameters for Gift Box photos.
+ */
+export function generateGiftBoxSignedUploadParams(
+  targetId: string = "box"
+): SignedUploadParams {
+  const config = getCloudinaryConfig();
+  if (!config) {
+    throw new Error(
+      "Cloudinary environment variables (NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET) are missing."
+    );
+  }
+
+  const timestamp = Math.round(new Date().getTime() / 1000);
+  const randomSuffix = crypto.randomUUID().replace(/-/g, "");
+  const safeTarget = (targetId || "box").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) || "box";
+  const folder = "ajvas_chocolates/gift_boxes";
+  const publicId = `giftbox_${safeTarget}_${randomSuffix}`;
+  const tags = "ajvas_gift_box";
+
+  const paramsToSign = {
+    folder,
+    public_id: publicId,
+    tags,
+    timestamp,
+  };
+
+  const signature = cloudinary.utils.api_sign_request(
+    paramsToSign,
+    config.apiSecret
+  );
+
+  return {
+    signature,
+    timestamp,
+    apiKey: config.apiKey,
+    cloudName: config.cloudName,
+    folder,
+    publicId,
+    tags,
+  };
+}
+
 export interface VerifyAssetResult {
   valid: boolean;
   isExternal?: boolean;

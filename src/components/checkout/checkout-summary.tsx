@@ -3,6 +3,7 @@ import { CartItem } from "@/types/cart";
 import { ShippingCalculationState, ShippingZone } from "@/types/checkout";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { useDeliveryState, getDeliveryEstimateForState } from "@/lib/delivery-estimate";
+import { formatWeightGrams } from "@/lib/utils/weight";
 
 interface CheckoutSummaryProps {
   items: CartItem[];
@@ -39,10 +40,7 @@ export function CheckoutSummary({
   const effectiveGiftFee = Number(giftPurposeFee || 0);
   const finalTotal = shippingAmount !== null ? subtotal + shippingAmount + effectiveGiftFee : null;
 
-  const formattedWeight =
-    totalWeightGrams >= 1000
-      ? `${(totalWeightGrams / 1000).toFixed(1)} kg`
-      : `${totalWeightGrams} g`;
+  const formattedWeight = formatWeightGrams(totalWeightGrams);
 
   const getZoneLabel = (zone?: ShippingZone | null) => {
     switch (zone) {
@@ -69,10 +67,15 @@ export function CheckoutSummary({
             {isBuyNowMode ? "Direct item purchase" : `${totalItemsCount} ${totalItemsCount === 1 ? "item" : "items"}`}
           </p>
         </div>
-        <div className="flex items-center gap-1.5 px-2.5 py-1 bg-[#140b07] rounded-sm text-[11px] font-sans font-medium text-[#c99d52]">
-          <Scale className="w-3.5 h-3.5 text-[#c99d52] shrink-0" />
-          <span>{formattedWeight}</span>
-        </div>
+        {formattedWeight && (
+          <div
+            className="flex items-center gap-1.5 px-2.5 py-1 bg-[#140b07] rounded-sm text-[11px] font-sans font-medium text-[#c99d52]"
+            title="Combined weight of items with weight enabled"
+          >
+            <Scale className="w-3.5 h-3.5 text-[#c99d52] shrink-0" />
+            <span>{formattedWeight}</span>
+          </div>
+        )}
       </div>
 
       {/* Itemized List */}
@@ -81,7 +84,7 @@ export function CheckoutSummary({
           const effectivePrice = item.discountedUnitPrice ?? item.unitPrice;
           const lineTotal = effectivePrice * item.quantity;
           return (
-            <div key={`${item.productId}-${item.customization || "default"}-${item.customDescription || "nodesc"}-${idx}`} className="py-3 flex items-center justify-between gap-3 text-xs font-sans">
+            <div key={`${item.productId}-${item.giftBox?.id || "nobox"}-${item.customization || "default"}-${item.customDescription || "nodesc"}-${idx}`} className="py-3 flex items-center justify-between gap-3 text-xs font-sans">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-sm bg-[#140b07] overflow-hidden shrink-0 flex items-center justify-center">
                   {item.imageUrl ? (
@@ -101,6 +104,18 @@ export function CheckoutSummary({
                   <p className="text-[#a39085] text-[11px]">
                     Qty: {item.quantity} × ₹{effectivePrice.toLocaleString("en-IN")}
                   </p>
+                  {item.giftBox && (
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <img
+                        src={item.giftBox.imageUrl}
+                        alt={item.giftBox.name}
+                        className="w-4 h-4 rounded-xs object-cover border border-[#3d1c12] shrink-0"
+                      />
+                      <span className="text-[10px] text-[#d9b8ab] truncate" title={`Gift Box: ${item.giftBox.name}`}>
+                        Box: <strong className="text-[#faf4f0] font-medium">{item.giftBox.name}</strong>
+                      </span>
+                    </div>
+                  )}
                   {item.customization && (
                     <div className="text-[10px] truncate font-medium mt-0.5">
                       <span className="text-[#c99d52]" title={item.customization}>

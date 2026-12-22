@@ -143,6 +143,11 @@ export function generateOrderWhatsAppMessage(
       itemLines.push(`   Unit Price: ${unitPrice}`);
       itemLines.push(`   Item Total: ${lineTotal}`);
 
+      // If customer selected a specific gift box
+      if (item.gift_box_name && item.gift_box_name.trim()) {
+        itemLines.push(`   Gift Box: ${item.gift_box_name.trim()}`);
+      }
+
       // If customer included a gift request / celebration note
       if (item.customization && item.customization.trim()) {
         itemLines.push(`   Gift Request: "${item.customization.trim()}"`);

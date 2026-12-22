@@ -51,17 +51,7 @@ const ADMIN_ORDER_LIST_SELECT = `
         tracking_url,
         created_at,
         items:order_items (
-          id,
-          order_id,
-          product_id,
-          product_name,
-          product_slug,
-          quantity,
-          unit_price,
-          discount_amount,
-          line_total,
-          weight_grams,
-          customization,
+          *,
           product:products (
             id,
             name,

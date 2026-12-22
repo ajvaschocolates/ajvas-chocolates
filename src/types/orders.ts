@@ -25,6 +25,9 @@ export interface OrderItem {
   width_cm?: number | null;
   height_cm?: number | null;
   customization?: string | null;
+  gift_box_id?: string | null;
+  gift_box_name?: string | null;
+  gift_box_image_url?: string | null;
   created_at: string;
   product?: {
     id: string;

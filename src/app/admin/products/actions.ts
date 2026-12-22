@@ -56,6 +56,75 @@ async function fetchAuthoritativeProductImages(
 }
 
 /**
+ * Synchronizes a product's assigned gift boxes (`product_gift_boxes`).
+ * Enforces server-side that ONLY currently in-stock boxes can be linked.
+ * Gracefully no-ops if migration 006 has not yet been applied.
+ */
+async function syncProductGiftBoxes(
+  supabase: SupabaseServerClient,
+  productId: string,
+  formData: FormData
+): Promise<void> {
+  if (!formData.has("gift_box_ids")) return;
+
+  const raw = ((formData.get("gift_box_ids") as string) || "").trim();
+  let requestedIds: string[] = [];
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        requestedIds = Array.from(
+          new Set(
+            parsed.filter((id): id is string => typeof id === "string" && id.trim().length > 0)
+          )
+        );
+      }
+    } catch {
+      requestedIds = [];
+    }
+  }
+
+  try {
+    // Only allow linking currently in-stock gift boxes
+    let validInStockIds: string[] = [];
+    if (requestedIds.length > 0) {
+      const { data: inStockRows, error: boxFetchErr } = await supabase
+        .from("gift_boxes")
+        .select("id")
+        .in("id", requestedIds)
+        .eq("is_in_stock", true);
+
+      if (boxFetchErr) {
+        // Table may not exist yet before migration 006
+        return;
+      }
+      validInStockIds = (inStockRows || []).map((r) => r.id);
+    }
+
+    // Clear existing associations and insert validated in-stock ones
+    const { error: delErr } = await supabase
+      .from("product_gift_boxes")
+      .delete()
+      .eq("product_id", productId);
+
+    if (delErr) {
+      return;
+    }
+
+    if (validInStockIds.length > 0) {
+      await supabase.from("product_gift_boxes").insert(
+        validInStockIds.map((giftBoxId) => ({
+          product_id: productId,
+          gift_box_id: giftBoxId,
+        }))
+      );
+    }
+  } catch {
+    // Gracefully skip if gift_boxes tables don't exist yet
+  }
+}
+
+/**
  * Server Action to generate signed Cloudinary upload parameters for a specific product.
  * Enforces admin authorization and locks folder/public_id parameters.
  */
@@ -250,7 +319,11 @@ export async function createProductAction(
       }
     }
 
+    // Sync assigned in-stock gift boxes
+    await syncProductGiftBoxes(supabase, newProduct.id, formData);
+
     revalidatePath("/admin/products");
+    revalidatePath("/admin/gift-boxes");
     revalidatePath("/shop");
     revalidatePath("/");
 
@@ -438,8 +511,12 @@ export async function updateProductAction(
       }
     }
 
+    // Sync assigned in-stock gift boxes
+    await syncProductGiftBoxes(supabase, productId, formData);
+
     revalidatePath("/admin/products");
     revalidatePath(`/admin/products/${productId}`);
+    revalidatePath("/admin/gift-boxes");
     revalidatePath("/shop");
     if (slug) {
       revalidatePath(`/products/${slug}`);

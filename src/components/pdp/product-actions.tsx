@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Minus, Check } from "lucide-react";
 import { Product } from "@/types/catalog";
+import type { SelectedGiftBox } from "@/types/gift-box";
 import { useCart } from "@/context/cart-context";
 import { Button } from "@/components/ui/button";
 import { GiftCustomizationField } from "./gift-customization-field";
+import { GiftBoxSelector } from "./gift-box-selector";
 
 import { GiftPurposeConfig } from "@/types/gift-purpose";
 
@@ -21,8 +23,27 @@ export function ProductActions({ product, giftPurposeConfig }: ProductActionsPro
   const [customization, setCustomization] = useState("");
   const [customDescription, setCustomDescription] = useState("");
   const [descriptionError, setDescriptionError] = useState<string | null>(null);
+  const [giftBoxError, setGiftBoxError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "bag" | "buy"; text: string } | null>(null);
   const { addItem, setBuyNowItem } = useCart();
+
+  // Only in-stock gift boxes assigned to this product
+  const availableGiftBoxes = useMemo(
+    () => (product.gift_boxes || []).filter((b) => b.is_in_stock !== false),
+    [product.gift_boxes]
+  );
+
+  // Auto-select if exactly 1 box is configured; otherwise require explicit choice when > 1
+  const [selectedGiftBox, setSelectedGiftBox] = useState<SelectedGiftBox | null>(() => {
+    if (availableGiftBoxes.length === 1) {
+      return {
+        id: availableGiftBoxes[0].id,
+        name: availableGiftBoxes[0].name,
+        imageUrl: availableGiftBoxes[0].image_url,
+      };
+    }
+    return null;
+  });
 
   const isOutOfStock = product.availability === "out_of_stock";
 
@@ -39,6 +60,22 @@ export function ProductActions({ product, giftPurposeConfig }: ProductActionsPro
     if (desc.trim().length > 0) {
       setDescriptionError(null);
     }
+  };
+
+  const handleSelectGiftBox = (box: SelectedGiftBox) => {
+    setSelectedGiftBox(box);
+    setGiftBoxError(null);
+  };
+
+  const validateGiftBoxSelection = (): boolean => {
+    if (availableGiftBoxes.length > 0 && !selectedGiftBox) {
+      setGiftBoxError("Please select a gift box before continuing.");
+      const el = document.getElementById("gift-box-selector-section");
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return false;
+    }
+    setGiftBoxError(null);
+    return true;
   };
 
   const validateCustomGiftDescription = (): boolean => {
@@ -71,13 +108,15 @@ export function ProductActions({ product, giftPurposeConfig }: ProductActionsPro
 
   const handleAddToBag = () => {
     if (isOutOfStock) return;
+    if (!validateGiftBoxSelection()) return;
     if (!validateCustomGiftDescription()) return;
 
     addItem(
       product,
       quantity,
       customization,
-      isCustomSelected ? customDescription.trim() : undefined
+      isCustomSelected ? customDescription.trim() : undefined,
+      selectedGiftBox || undefined
     );
     setFeedback({
       type: "bag",
@@ -90,13 +129,15 @@ export function ProductActions({ product, giftPurposeConfig }: ProductActionsPro
 
   const handleBuyNow = () => {
     if (isOutOfStock) return;
+    if (!validateGiftBoxSelection()) return;
     if (!validateCustomGiftDescription()) return;
 
     setBuyNowItem(
       product,
       quantity,
       customization,
-      isCustomSelected ? customDescription.trim() : undefined
+      isCustomSelected ? customDescription.trim() : undefined,
+      selectedGiftBox || undefined
     );
     let stateParam = "";
     try {
@@ -114,6 +155,17 @@ export function ProductActions({ product, giftPurposeConfig }: ProductActionsPro
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Gift Box Selector (shown when admin configured available boxes for this product) */}
+      {availableGiftBoxes.length > 0 && (
+        <GiftBoxSelector
+          boxes={availableGiftBoxes}
+          selectedBox={selectedGiftBox}
+          onSelect={handleSelectGiftBox}
+          error={giftBoxError}
+          disabled={isOutOfStock}
+        />
+      )}
+
       {/* Personalized Gift Request Section */}
       <GiftCustomizationField
         value={customization}

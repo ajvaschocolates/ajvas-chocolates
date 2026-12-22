@@ -71,6 +71,24 @@ export function CartItemRow({ item }: CartItemRowProps) {
             )}
           </div>
 
+          {item.giftBox && (
+            <div className="mt-2 inline-flex items-center gap-2 p-1.5 pr-3 rounded bg-[#140b07] border border-[#3d1c12] max-w-md w-fit">
+              <img
+                src={item.giftBox.imageUrl}
+                alt={item.giftBox.name}
+                className="w-8 h-8 rounded object-cover border border-[#3d1c12] shrink-0"
+              />
+              <div className="min-w-0">
+                <span className="text-[9px] font-sans uppercase font-bold tracking-wider text-[#c99d52] block">
+                  Selected Gift Box
+                </span>
+                <p className="text-[#faf4f0] text-xs font-sans font-medium truncate">
+                  {item.giftBox.name}
+                </p>
+              </div>
+            </div>
+          )}
+
           {item.customization && (
             <div className="mt-2 p-2 rounded bg-[#140b07] border border-[#3d1c12] text-xs max-w-md">
               <span className="text-[10px] font-sans uppercase font-bold tracking-wider text-[#c99d52] block">
@@ -95,7 +113,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
         <div className="flex items-center border border-[#3d1c12] bg-[#140b07] rounded-full p-1 shrink-0">
           <button
             type="button"
-            onClick={() => updateQuantity(item.productId, item.quantity - 1, item.customization, item.customDescription)}
+            onClick={() => updateQuantity(item.productId, item.quantity - 1, item.customization, item.customDescription, item.giftBox?.id)}
             disabled={item.quantity <= 1}
             aria-label={`Decrease quantity for ${item.name}`}
             className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center text-[#faf4f0] hover:text-[#fb0b88] disabled:opacity-30 disabled:hover:text-[#faf4f0] transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fb0b88]"
@@ -111,7 +129,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
           </span>
           <button
             type="button"
-            onClick={() => updateQuantity(item.productId, item.quantity + 1, item.customization, item.customDescription)}
+            onClick={() => updateQuantity(item.productId, item.quantity + 1, item.customization, item.customDescription, item.giftBox?.id)}
             aria-label={`Increase quantity for ${item.name}`}
             className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center text-[#faf4f0] hover:text-[#fb0b88] transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fb0b88]"
           >
@@ -129,7 +147,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
         {/* Remove Button */}
         <button
           type="button"
-          onClick={() => removeItem(item.productId, item.customization, item.customDescription)}
+          onClick={() => removeItem(item.productId, item.customization, item.customDescription, item.giftBox?.id)}
           aria-label={`Remove ${item.name} from bag`}
           className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#a39085] hover:text-[#fb0b88] transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fb0b88] shrink-0"
         >

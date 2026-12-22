@@ -12,6 +12,7 @@ import {
   MessageSquareQuote,
   BookOpen,
   Gift,
+  Box,
 } from "lucide-react";
 import SignOutButton from "./SignOutButton";
 import { BrandLogo } from "@/components/layout/brand-logo";
@@ -75,6 +76,11 @@ export default function AdminSidebar({
       name: "Categories",
       href: "/admin/categories",
       icon: Tag,
+    },
+    {
+      name: "Gift Boxes",
+      href: "/admin/gift-boxes",
+      icon: Box,
     },
     {
       name: "Gift Purposes",

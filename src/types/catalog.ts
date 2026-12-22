@@ -1,3 +1,5 @@
+import type { GiftBox } from "./gift-box";
+
 export type RecordStatus = "active" | "inactive";
 export type ProductAvailability = "in_stock" | "low_stock" | "out_of_stock";
 export type DiscountType = "none" | "percentage" | "fixed";
@@ -47,4 +49,5 @@ export interface Product {
   updated_at: string;
   images?: ProductImage[];
   category?: Category | null;
+  gift_boxes?: GiftBox[];
 }

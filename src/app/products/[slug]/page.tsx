@@ -9,6 +9,7 @@ import {
   getRelatedProducts,
 } from "@/lib/supabase/catalog";
 import { getGiftPurposeConfig } from "@/lib/supabase/gift-purposes";
+import { getAvailableGiftBoxesForProduct } from "@/lib/supabase/gift-boxes";
 import {
   SITE_URL,
   BRAND_NAME,
@@ -239,11 +240,18 @@ export default async function ProductPage({ params }: ProductPageProps) {
     itemListElement: breadcrumbItems,
   };
 
-  const [relatedProducts, giftPurposeConfig, categories] = await Promise.all([
-    getRelatedProducts(product.id, product.category_id, 3),
-    getGiftPurposeConfig(),
-    getActiveCategories(),
-  ]);
+  const [relatedProducts, giftPurposeConfig, categories, availableGiftBoxes] =
+    await Promise.all([
+      getRelatedProducts(product.id, product.category_id, 3),
+      getGiftPurposeConfig(),
+      getActiveCategories(),
+      getAvailableGiftBoxesForProduct(product.id),
+    ]);
+
+  const productWithBoxes = {
+    ...product,
+    gift_boxes: availableGiftBoxes,
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#120805] text-[#faf4f0]">
@@ -251,7 +259,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <Header />
       <main id="main-content" className="flex-1">
         <ProductDetailView
-          product={product}
+          product={productWithBoxes}
           relatedProducts={relatedProducts}
           giftPurposeConfig={giftPurposeConfig}
         />

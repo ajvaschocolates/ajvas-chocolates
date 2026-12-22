@@ -13,6 +13,87 @@ import { INDIA_STATES_DISTRICTS } from "@/data/india-states-districts";
 import { lookupPincode, PincodeLookupResult } from "@/lib/supabase/pincode";
 import { AvailableCourier, PincodeResolution, ShippingCalculationResult } from "@/types/checkout";
 
+export interface CheckoutProductMeta {
+  weightGrams: number;
+  showWeight: boolean;
+  /** IDs of currently in-stock gift boxes assigned to this product */
+  availableGiftBoxIds: string[];
+}
+
+export interface SyncCheckoutMetaResult {
+  success: boolean;
+  products: Record<string, CheckoutProductMeta>;
+}
+
+/**
+ * Server Action: Fetches live weight visibility (`show_weight`), `weight_grams`,
+ * and currently in-stock assigned gift box IDs for the items in checkout.
+ * Ensures Order Summary weight and gift box availability are always authoritative.
+ */
+export async function syncCheckoutItemsMetaAction(
+  productIds: string[]
+): Promise<SyncCheckoutMetaResult> {
+  try {
+    const uniqueIds = Array.from(
+      new Set((productIds || []).filter((id) => typeof id === "string" && id.trim().length > 0))
+    );
+    if (uniqueIds.length === 0) {
+      return { success: true, products: {} };
+    }
+
+    const supabase = createServiceRoleClient();
+    const { data: prodRows, error: prodErr } = await supabase
+      .from("products")
+      .select("id, weight_grams, show_weight")
+      .in("id", uniqueIds);
+
+    if (prodErr || !prodRows) {
+      return { success: false, products: {} };
+    }
+
+    // Fetch in-stock product gift boxes (gracefully returns empty map if migration 006 not applied)
+    const boxesByProduct = new Map<string, string[]>();
+    try {
+      const { data: boxLinks, error: boxErr } = await supabase
+        .from("product_gift_boxes")
+        .select(`
+          product_id,
+          gift_box_id,
+          gift_box:gift_boxes!inner (
+            id,
+            is_in_stock
+          )
+        `)
+        .in("product_id", uniqueIds)
+        .eq("gift_box.is_in_stock", true);
+
+      if (!boxErr && Array.isArray(boxLinks)) {
+        for (const row of boxLinks as Array<{ product_id: string; gift_box_id: string }>) {
+          const list = boxesByProduct.get(row.product_id) || [];
+          list.push(row.gift_box_id);
+          boxesByProduct.set(row.product_id, list);
+        }
+      }
+    } catch {
+      // Ignore if gift_boxes tables don't exist yet
+    }
+
+    const products: Record<string, CheckoutProductMeta> = {};
+    for (const p of prodRows) {
+      products[p.id] = {
+        weightGrams: Number(p.weight_grams) || 0,
+        showWeight: p.show_weight !== false,
+        availableGiftBoxIds: boxesByProduct.get(p.id) || [],
+      };
+    }
+
+    return { success: true, products };
+  } catch (err) {
+    console.warn("[Checkout] Failed to sync product metadata:", err);
+    return { success: false, products: {} };
+  }
+}
+
 /**
  * Server Action: Calculates state-based shipping amount for checkout (Rule A - PER_UNIT).
  */
@@ -149,6 +230,9 @@ interface ResolvedOrderItemPricing {
   lineTotal: number;
   weightGrams: number;
   customization: string | null;
+  giftBoxId: string | null;
+  giftBoxName: string | null;
+  giftBoxImageUrl: string | null;
 }
 
 interface AuthoritativeOrderTotalsSuccess {
@@ -240,6 +324,45 @@ async function calculateAuthoritativeOrderTotals(params: {
   const productMap = new Map(dbProducts.map((p) => [p.id, p]));
   const zone = resolveShippingZone(validStateEntry.state);
 
+  // Verify selected gift boxes against live inventory & product assignments
+  const requestedBoxIds = Array.from(
+    new Set(
+      items
+        .map((i) => i.giftBox?.id?.trim())
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+  const giftBoxMap = new Map<
+    string,
+    { id: string; name: string; image_url: string; is_in_stock: boolean }
+  >();
+  const productGiftBoxPairs = new Set<string>();
+
+  if (requestedBoxIds.length > 0) {
+    try {
+      const [{ data: dbBoxes }, { data: dbLinks }] = await Promise.all([
+        supabase
+          .from("gift_boxes")
+          .select("id, name, image_url, is_in_stock")
+          .in("id", requestedBoxIds),
+        supabase
+          .from("product_gift_boxes")
+          .select("product_id, gift_box_id")
+          .in("product_id", uniqueProductIds)
+          .in("gift_box_id", requestedBoxIds),
+      ]);
+
+      for (const b of dbBoxes || []) {
+        giftBoxMap.set(b.id, b);
+      }
+      for (const link of dbLinks || []) {
+        productGiftBoxPairs.add(`${link.product_id}:${link.gift_box_id}`);
+      }
+    } catch {
+      // Ignore if gift_boxes tables don't exist yet
+    }
+  }
+
   let subtotal = 0;
   let shippingAmount = 0;
   let totalWeightGrams = 0;
@@ -267,6 +390,30 @@ async function calculateAuthoritativeOrderTotals(params: {
           error: `Product "${dbProduct.name}" is currently out of stock.`,
         };
       }
+    }
+
+    let resolvedGiftBoxId: string | null = null;
+    let resolvedGiftBoxName: string | null = null;
+    let resolvedGiftBoxImageUrl: string | null = null;
+
+    if (item.giftBox?.id) {
+      const boxId = item.giftBox.id.trim();
+      const dbBox = giftBoxMap.get(boxId);
+      const isLinked = productGiftBoxPairs.has(`${dbProduct.id}:${boxId}`);
+
+      if (enforceAvailability) {
+        if (!dbBox || !dbBox.is_in_stock || !isLinked) {
+          const boxLabel = dbBox?.name || item.giftBox.name || "selected box";
+          return {
+            ok: false,
+            error: `The gift box "${boxLabel}" for "${dbProduct.name}" is currently out of stock or unavailable. Please return to the product page to choose another box.`,
+          };
+        }
+      }
+
+      resolvedGiftBoxId = dbBox?.id || boxId;
+      resolvedGiftBoxName = dbBox?.name || item.giftBox.name || null;
+      resolvedGiftBoxImageUrl = dbBox?.image_url || item.giftBox.imageUrl || null;
     }
 
     let unitPrice = Number(dbProduct.price);
@@ -301,6 +448,9 @@ async function calculateAuthoritativeOrderTotals(params: {
       lineTotal,
       weightGrams,
       customization: item.customization ? item.customization.trim().slice(0, 500) : null,
+      giftBoxId: resolvedGiftBoxId,
+      giftBoxName: resolvedGiftBoxName,
+      giftBoxImageUrl: resolvedGiftBoxImageUrl,
     });
   }
 
@@ -377,6 +527,7 @@ export async function createRazorpayOrderAction(
         productId: item.productId,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
+        giftBoxId: item.giftBoxId || undefined,
       }))
     );
 
@@ -442,27 +593,42 @@ async function ensureOrderItemsPersisted(
 
   const { data: existingItems } = await supabase
     .from("order_items")
-    .select("id, product_id, customization")
+    .select("id, product_id, customization, gift_box_id")
     .eq("order_id", orderId);
 
   if (existingItems && existingItems.length > 0) {
-    // If items were created by webhook without customer customization notes, backfill customization
-    const customizationsByProduct = new Map<string, string>();
+    // If items were created by webhook without customer customization or gift box snapshots, backfill them
+    const detailsByProduct = new Map<
+      string,
+      { customization?: string; giftBoxId?: string; giftBoxName?: string; giftBoxImageUrl?: string }
+    >();
     for (const item of resolvedItems) {
-      if (item.customization?.trim()) {
-        customizationsByProduct.set(item.productId, item.customization.trim());
+      if (item.customization?.trim() || item.giftBoxId) {
+        detailsByProduct.set(item.productId, {
+          customization: item.customization?.trim() || undefined,
+          giftBoxId: item.giftBoxId || undefined,
+          giftBoxName: item.giftBoxName || undefined,
+          giftBoxImageUrl: item.giftBoxImageUrl || undefined,
+        });
       }
     }
-    if (customizationsByProduct.size > 0) {
+    if (detailsByProduct.size > 0) {
       for (const existing of existingItems) {
-        const cust = existing.product_id
-          ? customizationsByProduct.get(existing.product_id)
+        const info = existing.product_id
+          ? detailsByProduct.get(existing.product_id)
           : undefined;
-        if (cust && !existing.customization) {
-          await supabase
-            .from("order_items")
-            .update({ customization: cust })
-            .eq("id", existing.id);
+        if (!info) continue;
+        const patch: Record<string, unknown> = {};
+        if (info.customization && !existing.customization) {
+          patch.customization = info.customization;
+        }
+        if (info.giftBoxId && !existing.gift_box_id) {
+          patch.gift_box_id = info.giftBoxId;
+          patch.gift_box_name = info.giftBoxName || null;
+          patch.gift_box_image_url = info.giftBoxImageUrl || null;
+        }
+        if (Object.keys(patch).length > 0) {
+          await supabase.from("order_items").update(patch).eq("id", existing.id);
         }
       }
     }
@@ -480,6 +646,9 @@ async function ensureOrderItemsPersisted(
     line_total: item.lineTotal,
     weight_grams: item.weightGrams,
     customization: item.customization,
+    gift_box_id: item.giftBoxId,
+    gift_box_name: item.giftBoxName,
+    gift_box_image_url: item.giftBoxImageUrl,
   }));
 
   const { error: itemsErr } = await supabase
@@ -488,10 +657,21 @@ async function ensureOrderItemsPersisted(
 
   if (itemsErr) {
     console.warn("[Orders] Order items insert warning:", itemsErr.message);
-    if (itemsErr.code === "PGRST204" || itemsErr.message?.includes("customization")) {
+    if (
+      itemsErr.code === "PGRST204" ||
+      itemsErr.message?.includes("customization") ||
+      itemsErr.message?.includes("gift_box_")
+    ) {
       const fallbackItems = itemsToInsert.map((item) => {
         const { ...copy } = item;
-        delete (copy as { customization?: unknown }).customization;
+        if (itemsErr.message?.includes("gift_box_") || itemsErr.code === "PGRST204") {
+          delete (copy as { gift_box_id?: unknown }).gift_box_id;
+          delete (copy as { gift_box_name?: unknown }).gift_box_name;
+          delete (copy as { gift_box_image_url?: unknown }).gift_box_image_url;
+        }
+        if (itemsErr.message?.includes("customization")) {
+          delete (copy as { customization?: unknown }).customization;
+        }
         return copy;
       });
       const { error: retryErr } = await supabase

@@ -1,3 +1,5 @@
+import type { SelectedGiftBox } from "./gift-box";
+
 export interface CartItem {
   productId: string;
   slug: string;
@@ -6,6 +8,7 @@ export interface CartItem {
   discountedUnitPrice?: number;
   quantity: number;
   weightGrams: number;
+  showWeight?: boolean;
   lengthCm?: number | null;
   widthCm?: number | null;
   heightCm?: number | null;
@@ -13,6 +16,7 @@ export interface CartItem {
   categoryName?: string;
   customization?: string;
   customDescription?: string;
+  giftBox?: SelectedGiftBox;
 }
 
 export interface CartContextValue {
@@ -29,6 +33,7 @@ export interface CartContextValue {
       discount_type: "none" | "percentage" | "fixed";
       discount_value: number;
       weight_grams: number;
+      show_weight?: boolean;
       length_cm?: number | null;
       width_cm?: number | null;
       height_cm?: number | null;
@@ -37,10 +42,22 @@ export interface CartContextValue {
     },
     quantity?: number,
     customization?: string,
-    customDescription?: string
+    customDescription?: string,
+    giftBox?: SelectedGiftBox
   ) => void;
-  removeItem: (productId: string, customization?: string, customDescription?: string) => void;
-  updateQuantity: (productId: string, quantity: number, customization?: string, customDescription?: string) => void;
+  removeItem: (
+    productId: string,
+    customization?: string,
+    customDescription?: string,
+    giftBoxId?: string
+  ) => void;
+  updateQuantity: (
+    productId: string,
+    quantity: number,
+    customization?: string,
+    customDescription?: string,
+    giftBoxId?: string
+  ) => void;
   setBuyNowItem: (
     product: {
       id: string;
@@ -50,6 +67,7 @@ export interface CartContextValue {
       discount_type: "none" | "percentage" | "fixed";
       discount_value: number;
       weight_grams: number;
+      show_weight?: boolean;
       length_cm?: number | null;
       width_cm?: number | null;
       height_cm?: number | null;
@@ -58,7 +76,8 @@ export interface CartContextValue {
     },
     quantity?: number,
     customization?: string,
-    customDescription?: string
+    customDescription?: string,
+    giftBox?: SelectedGiftBox
   ) => void;
   buyNowItem: CartItem | null;
   lastAddedItem: CartItem | null;
