@@ -521,6 +521,29 @@ export default function OrderDetailClient({ initialOrder }: OrderDetailClientPro
                         </div>
                       </div>
 
+                      {/* Selected Gift Box Display (when customer chose a box) */}
+                      {(item.gift_box_name || item.gift_box_image_url) && (
+                        <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-xs flex items-center gap-3">
+                          {item.gift_box_image_url && (
+                            <div className="w-12 h-12 rounded-md overflow-hidden border border-amber-300 bg-white shrink-0">
+                              <img
+                                src={item.gift_box_image_url}
+                                alt={item.gift_box_name || "Selected Gift Box"}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-900 block">
+                              Selected Gift Box
+                            </span>
+                            <span className="font-sans text-xs font-bold text-cocoa-950 block mt-0.5">
+                              {item.gift_box_name || "Custom Gift Box"}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
                       {/* Customer Gift Request Display */}
                       <div className="p-3 rounded-lg bg-parchment-muted/70 border border-parchment-border text-xs">
                         <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-cocoa-700 mb-1 flex items-center gap-1.5">

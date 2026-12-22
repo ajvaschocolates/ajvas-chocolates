@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import { CartItem, CartContextValue } from "@/types/cart";
+import type { SelectedGiftBox } from "@/types/gift-box";
 
 const CART_STORAGE_KEY = "ajvas_cart_items_v1";
 
@@ -68,6 +69,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         discount_type: "none" | "percentage" | "fixed";
         discount_value: number;
         weight_grams: number;
+        show_weight?: boolean;
         length_cm?: number | null;
         width_cm?: number | null;
         height_cm?: number | null;
@@ -76,7 +78,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       },
       quantity: number = 1,
       customization?: string,
-      customDescription?: string
+      customDescription?: string,
+      giftBox?: SelectedGiftBox
     ) => {
       const validQty = Math.max(1, Math.floor(quantity));
       const discounted = calculateDiscountedPrice(
@@ -88,18 +91,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const categoryName = product.category?.name;
       const cleanCustomization = customization?.trim() || undefined;
       const cleanCustomDescription = customDescription?.trim() || undefined;
+      const cleanGiftBox = giftBox?.id ? giftBox : undefined;
+      const showWeight = product.show_weight !== false;
 
       setItems((prev) => {
         const existingIdx = prev.findIndex(
           (item) =>
             item.productId === product.id &&
             (item.customization || undefined) === cleanCustomization &&
-            (item.customDescription || undefined) === cleanCustomDescription
+            (item.customDescription || undefined) === cleanCustomDescription &&
+            (item.giftBox?.id || undefined) === (cleanGiftBox?.id || undefined)
         );
         if (existingIdx > -1) {
           const updated = [...prev];
           updated[existingIdx] = {
             ...updated[existingIdx],
+            showWeight,
+            weightGrams: product.weight_grams,
             quantity: updated[existingIdx].quantity + validQty,
           };
           return updated;
@@ -114,6 +122,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             discountedUnitPrice: discounted,
             quantity: validQty,
             weightGrams: product.weight_grams,
+            showWeight,
             lengthCm: product.length_cm,
             widthCm: product.width_cm,
             heightCm: product.height_cm,
@@ -121,6 +130,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             categoryName,
             customization: cleanCustomization,
             customDescription: cleanCustomDescription,
+            giftBox: cleanGiftBox,
           },
         ];
       });
@@ -133,6 +143,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         discountedUnitPrice: discounted,
         quantity: validQty,
         weightGrams: product.weight_grams,
+        showWeight,
         lengthCm: product.length_cm,
         widthCm: product.width_cm,
         heightCm: product.height_cm,
@@ -140,33 +151,47 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         categoryName,
         customization: cleanCustomization,
         customDescription: cleanCustomDescription,
+        giftBox: cleanGiftBox,
       };
       setLastAddedItem(addedItemObj);
     },
     []
   );
 
-  const removeItem = useCallback((productId: string, customization?: string, customDescription?: string) => {
-    setItems((prev) =>
-      prev.filter((item) => {
-        if (item.productId !== productId) return true;
-        if (customization !== undefined) {
-          const sameCustomization = (item.customization || undefined) === (customization?.trim() || undefined);
-          if (customDescription !== undefined) {
-            const sameDescription = (item.customDescription || undefined) === (customDescription?.trim() || undefined);
-            return !(sameCustomization && sameDescription);
+  const removeItem = useCallback(
+    (productId: string, customization?: string, customDescription?: string, giftBoxId?: string) => {
+      setItems((prev) =>
+        prev.filter((item) => {
+          if (item.productId !== productId) return true;
+          if (customization !== undefined || customDescription !== undefined || giftBoxId !== undefined) {
+            const sameCustomization =
+              customization === undefined ||
+              (item.customization || undefined) === (customization?.trim() || undefined);
+            const sameDescription =
+              customDescription === undefined ||
+              (item.customDescription || undefined) === (customDescription?.trim() || undefined);
+            const sameGiftBox =
+              giftBoxId === undefined ||
+              (item.giftBox?.id || undefined) === (giftBoxId?.trim() || undefined);
+            return !(sameCustomization && sameDescription && sameGiftBox);
           }
-          return !sameCustomization;
-        }
-        return false;
-      })
-    );
-  }, []);
+          return false;
+        })
+      );
+    },
+    []
+  );
 
   const updateQuantity = useCallback(
-    (productId: string, quantity: number, customization?: string, customDescription?: string) => {
+    (
+      productId: string,
+      quantity: number,
+      customization?: string,
+      customDescription?: string,
+      giftBoxId?: string
+    ) => {
       if (quantity <= 0) {
-        removeItem(productId, customization, customDescription);
+        removeItem(productId, customization, customDescription, giftBoxId);
         return;
       }
       setItems((prev) =>
@@ -176,10 +201,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             if ((item.customization || undefined) !== (customization?.trim() || undefined)) {
               return item;
             }
-            if (customDescription !== undefined) {
-              if ((item.customDescription || undefined) !== (customDescription?.trim() || undefined)) {
-                return item;
-              }
+          }
+          if (customDescription !== undefined) {
+            if ((item.customDescription || undefined) !== (customDescription?.trim() || undefined)) {
+              return item;
+            }
+          }
+          if (giftBoxId !== undefined) {
+            if ((item.giftBox?.id || undefined) !== (giftBoxId?.trim() || undefined)) {
+              return item;
             }
           }
           return { ...item, quantity: Math.floor(quantity) };
@@ -199,6 +229,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         discount_type: "none" | "percentage" | "fixed";
         discount_value: number;
         weight_grams: number;
+        show_weight?: boolean;
         length_cm?: number | null;
         width_cm?: number | null;
         height_cm?: number | null;
@@ -207,7 +238,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       },
       quantity: number = 1,
       customization?: string,
-      customDescription?: string
+      customDescription?: string,
+      giftBox?: SelectedGiftBox
     ) => {
       const validQty = Math.max(1, Math.floor(quantity));
       const discounted = calculateDiscountedPrice(
@@ -219,6 +251,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const categoryName = product.category?.name;
       const cleanCustomization = customization?.trim() || undefined;
       const cleanCustomDescription = customDescription?.trim() || undefined;
+      const cleanGiftBox = giftBox?.id ? giftBox : undefined;
+      const showWeight = product.show_weight !== false;
 
       const item: CartItem = {
         productId: product.id,
@@ -228,6 +262,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         discountedUnitPrice: discounted,
         quantity: validQty,
         weightGrams: product.weight_grams,
+        showWeight,
         lengthCm: product.length_cm,
         widthCm: product.width_cm,
         heightCm: product.height_cm,
@@ -235,6 +270,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         categoryName,
         customization: cleanCustomization,
         customDescription: cleanCustomDescription,
+        giftBox: cleanGiftBox,
       };
 
       setBuyNowItemState(item);
