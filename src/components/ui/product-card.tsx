@@ -6,6 +6,7 @@ import { Heart, ShoppingCart, Check } from "lucide-react";
 import { Product } from "@/types/catalog";
 import { useCart } from "@/context/cart-context";
 import { formatINR } from "@/lib/utils";
+import { calculateSellingPrice, hasActiveDiscount } from "@/lib/utils/pricing";
 
 export interface ProductCardProps {
   product: Product;
@@ -31,12 +32,16 @@ export function ProductCard({
   const imageAlt = product.images?.[0]?.alt_text || `${product.name} — AJVAS Chocolates`;
 
   // Calculate final discounted price if applicable
-  let finalPrice = product.price;
-  if (product.discount_type === "percentage" && product.discount_value > 0) {
-    finalPrice = Math.max(0, product.price - (product.price * product.discount_value) / 100);
-  } else if (product.discount_type === "fixed" && product.discount_value > 0) {
-    finalPrice = Math.max(0, product.price - product.discount_value);
-  }
+  const finalPrice = calculateSellingPrice(
+    product.price,
+    product.discount_type,
+    product.discount_value
+  );
+  const isDiscounted = hasActiveDiscount(
+    product.price,
+    product.discount_type,
+    product.discount_value
+  );
 
   const isOutOfStock = product.availability === "out_of_stock";
 
@@ -132,7 +137,7 @@ export function ProductCard({
             <span className="font-sans text-sm sm:text-base font-extrabold text-black">
               {formatINR(finalPrice)}
             </span>
-            {product.discount_type !== "none" && product.discount_value > 0 && (
+            {isDiscounted && (
               <span className="font-sans text-[11px] text-black/60 line-through">
                 {formatINR(product.price)}
               </span>

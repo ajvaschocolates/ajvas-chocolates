@@ -8,6 +8,7 @@ import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/context/cart-context";
 import { formatINR } from "@/lib/utils";
+import { calculateSellingPrice, hasActiveDiscount } from "@/lib/utils/pricing";
 import { HomeReveal, HomeStagger, HomeStaggerItem } from "@/components/home/home-motion";
 
 export interface CuratedCollectionsSectionProps {
@@ -36,15 +37,18 @@ function ProductCard({
   const primaryImage = product.images?.[0]?.image_url || FALLBACK_IMAGE;
   const imageAlt = product.images?.[0]?.alt_text || product.name;
 
-  let finalPrice = product.price;
-  if (product.discount_type === "percentage" && product.discount_value > 0) {
-    finalPrice = Math.max(0, product.price - (product.price * product.discount_value) / 100);
-  } else if (product.discount_type === "fixed" && product.discount_value > 0) {
-    finalPrice = Math.max(0, product.price - product.discount_value);
-  }
+  const finalPrice = calculateSellingPrice(
+    product.price,
+    product.discount_type,
+    product.discount_value
+  );
 
   const isOutOfStock = product.availability === "out_of_stock";
-  const hasDiscount = product.discount_type !== "none" && product.discount_value > 0;
+  const hasDiscount = hasActiveDiscount(
+    product.price,
+    product.discount_type,
+    product.discount_value
+  );
 
   let computedBadge = badgeText;
   if (!computedBadge) {

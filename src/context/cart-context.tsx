@@ -3,24 +3,11 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import { CartItem, CartContextValue } from "@/types/cart";
 import type { SelectedGiftBox } from "@/types/gift-box";
+import { getDiscountedPriceOrUndefined } from "@/lib/utils/pricing";
 
 const CART_STORAGE_KEY = "ajvas_cart_items_v1";
 
 const CartContext = createContext<CartContextValue | null>(null);
-
-function calculateDiscountedPrice(
-  price: number,
-  discountType: "none" | "percentage" | "fixed",
-  discountValue: number
-): number | undefined {
-  if (discountType === "percentage" && discountValue > 0) {
-    return Math.max(0, Math.round(price * (1 - discountValue / 100)));
-  }
-  if (discountType === "fixed" && discountValue > 0) {
-    return Math.max(0, price - discountValue);
-  }
-  return undefined;
-}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -82,7 +69,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       giftBox?: SelectedGiftBox
     ) => {
       const validQty = Math.max(1, Math.floor(quantity));
-      const discounted = calculateDiscountedPrice(
+      const discounted = getDiscountedPriceOrUndefined(
         product.price,
         product.discount_type,
         product.discount_value
@@ -242,7 +229,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       giftBox?: SelectedGiftBox
     ) => {
       const validQty = Math.max(1, Math.floor(quantity));
-      const discounted = calculateDiscountedPrice(
+      const discounted = getDiscountedPriceOrUndefined(
         product.price,
         product.discount_type,
         product.discount_value
