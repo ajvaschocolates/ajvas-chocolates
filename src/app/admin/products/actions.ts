@@ -180,8 +180,11 @@ export async function createProductAction(
   const categoryId = (formData.get("category_id") as string || "").trim() || null;
   const description = (formData.get("description") as string || "").trim() || null;
   const price = parseFloat(formData.get("price") as string || "0");
-  const discountType = (formData.get("discount_type") as string || "none") as "none" | "percentage" | "fixed";
-  const discountValue = parseFloat(formData.get("discount_value") as string || "0");
+  const rawDiscountType = (formData.get("discount_type") as string || "none") as "none" | "percentage" | "fixed";
+  const discountType: "none" | "percentage" | "fixed" =
+    rawDiscountType === "percentage" || rawDiscountType === "fixed" ? rawDiscountType : "none";
+  const rawDiscountValue = parseFloat(formData.get("discount_value") as string || "0");
+  const discountValue = discountType === "none" ? 0 : rawDiscountValue;
   const status = (formData.get("status") as string || "active") as "active" | "inactive";
   const availability = (formData.get("availability") as string || "in_stock") as "in_stock" | "low_stock" | "out_of_stock";
   const weightGramsRaw = (formData.get("weight_grams") as string || "").trim();
@@ -213,6 +216,18 @@ export async function createProductAction(
 
   if (isNaN(price) || price < 0) {
     return { success: false, error: "Valid price is required." };
+  }
+
+  if (isNaN(discountValue) || discountValue < 0 || !Number.isFinite(discountValue)) {
+    return { success: false, error: "Discount value cannot be negative." };
+  }
+
+  if (discountType === "percentage" && discountValue > 100) {
+    return { success: false, error: "Percentage discount cannot exceed 100%." };
+  }
+
+  if (discountType === "fixed" && discountValue > price) {
+    return { success: false, error: "Fixed discount cannot exceed the original price." };
   }
 
   if (isNaN(weightGrams) || weightGrams <= 0) {
@@ -354,8 +369,11 @@ export async function updateProductAction(
   const categoryId = (formData.get("category_id") as string || "").trim() || null;
   const description = (formData.get("description") as string || "").trim() || null;
   const price = parseFloat(formData.get("price") as string || "0");
-  const discountType = (formData.get("discount_type") as string || "none") as "none" | "percentage" | "fixed";
-  const discountValue = parseFloat(formData.get("discount_value") as string || "0");
+  const rawDiscountType = (formData.get("discount_type") as string || "none") as "none" | "percentage" | "fixed";
+  const discountType: "none" | "percentage" | "fixed" =
+    rawDiscountType === "percentage" || rawDiscountType === "fixed" ? rawDiscountType : "none";
+  const rawDiscountValue = parseFloat(formData.get("discount_value") as string || "0");
+  const discountValue = discountType === "none" ? 0 : rawDiscountValue;
   const status = (formData.get("status") as string || "active") as "active" | "inactive";
   const availability = (formData.get("availability") as string || "in_stock") as "in_stock" | "low_stock" | "out_of_stock";
   const weightGramsRaw = (formData.get("weight_grams") as string || "").trim();
@@ -387,6 +405,18 @@ export async function updateProductAction(
 
   if (isNaN(price) || price < 0) {
     return { success: false, error: "Valid price is required." };
+  }
+
+  if (isNaN(discountValue) || discountValue < 0 || !Number.isFinite(discountValue)) {
+    return { success: false, error: "Discount value cannot be negative." };
+  }
+
+  if (discountType === "percentage" && discountValue > 100) {
+    return { success: false, error: "Percentage discount cannot exceed 100%." };
+  }
+
+  if (discountType === "fixed" && discountValue > price) {
+    return { success: false, error: "Fixed discount cannot exceed the original price." };
   }
 
   if (isNaN(weightGrams) || weightGrams <= 0) {
