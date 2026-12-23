@@ -1,26 +1,13 @@
 import { Product } from "@/types/catalog";
 import { Badge } from "@/components/ui/badge";
+import { getDiscountedPriceOrUndefined } from "@/lib/utils/pricing";
 
 interface ProductInfoProps {
   product: Product;
 }
 
-function calculateDiscountedPrice(
-  price: number,
-  discountType: "none" | "percentage" | "fixed",
-  discountValue: number
-): number | undefined {
-  if (discountType === "percentage" && discountValue > 0) {
-    return Math.max(0, Math.round(price * (1 - discountValue / 100)));
-  }
-  if (discountType === "fixed" && discountValue > 0) {
-    return Math.max(0, price - discountValue);
-  }
-  return undefined;
-}
-
 export function ProductInfo({ product }: ProductInfoProps) {
-  const discountedPrice = calculateDiscountedPrice(
+  const discountedPrice = getDiscountedPriceOrUndefined(
     product.price,
     product.discount_type,
     product.discount_value
@@ -74,7 +61,7 @@ export function ProductInfo({ product }: ProductInfoProps) {
             <span className="font-sans text-[11px] font-semibold px-2 py-0.5 rounded-sm bg-[#3d101e] border border-[#fb0b88]/30 text-[#fb0b88]">
               {product.discount_type === "percentage"
                 ? `${product.discount_value}% OFF`
-                : `₹${product.discount_value} OFF`}
+                : `₹${product.discount_value.toLocaleString("en-IN")} OFF`}
             </span>
           </>
         ) : (

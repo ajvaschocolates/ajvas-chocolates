@@ -19,6 +19,11 @@ import {
 } from "@/app/admin/products/actions";
 import { generateSlug } from "@/lib/utils/slugify";
 import {
+  calculateSellingPrice,
+  deriveFixedDiscountFromSellingPrice,
+  hasActiveDiscount,
+} from "@/lib/utils/pricing";
+import {
   Loader2,
   AlertCircle,
   CheckCircle2,
@@ -103,16 +108,13 @@ export default function ProductFormClient({
   );
   const [sellingPrice, setSellingPrice] = useState<string>(() => {
     if (!product || product.price === undefined) return "";
-    const p = product.price;
-    const dt = product.discount_type;
-    const dv = product.discount_value || 0;
-    if (dt === "percentage" && dv > 0) {
-      return String(Math.max(0, Math.round(p - (p * dv) / 100)));
-    }
-    if (dt === "fixed" && dv > 0) {
-      return String(Math.max(0, Math.round(p - dv)));
-    }
-    return String(p);
+    return String(
+      calculateSellingPrice(
+        product.price,
+        product.discount_type,
+        product.discount_value
+      )
+    );
   });
 
   // Synchronized Pricing Logic Handlers
@@ -126,11 +128,13 @@ export default function ProductFormClient({
 
     const numDisc = parseFloat(discountValue) || 0;
     if (discountType === "percentage" && numDisc > 0) {
-      const computedSell = Math.max(0, Math.round(numOrig - (numOrig * numDisc) / 100));
-      setSellingPrice(String(computedSell));
+      setSellingPrice(String(calculateSellingPrice(numOrig, "percentage", numDisc)));
     } else if (discountType === "fixed" && numDisc > 0) {
-      const computedSell = Math.max(0, Math.round(numOrig - numDisc));
-      setSellingPrice(String(computedSell));
+      const clampedDisc = Math.min(numOrig, numDisc);
+      if (clampedDisc !== numDisc) {
+        setDiscountValue(String(clampedDisc));
+      }
+      setSellingPrice(String(calculateSellingPrice(numOrig, "fixed", clampedDisc)));
     } else {
       setSellingPrice(val);
     }
@@ -145,21 +149,16 @@ export default function ProductFormClient({
       return;
     }
 
-    if (numSell >= numOrig) {
+    if (numSell >= numOrig || numSell < 0) {
       setDiscountType("none");
       setDiscountValue("0");
     } else {
-      const diff = numOrig - numSell;
-      if (discountType === "percentage") {
-        const pct = Math.round((diff / numOrig) * 100 * 10) / 10;
-        setDiscountValue(String(pct));
-      } else if (discountType === "fixed") {
-        setDiscountValue(String(Math.round(diff)));
-      } else {
-        setDiscountType("percentage");
-        const pct = Math.round((diff / numOrig) * 100 * 10) / 10;
-        setDiscountValue(String(pct));
-      }
+      // Store exact rupee difference as a fixed discount so the saved selling price
+      // never drifts due to percentage rounding (e.g. 5500 -> 4999 stays 4999, not 5000).
+      const { discountType: nextType, discountValue: nextVal } =
+        deriveFixedDiscountFromSellingPrice(numOrig, numSell);
+      setDiscountType(nextType);
+      setDiscountValue(String(nextVal));
     }
   }
 
@@ -181,17 +180,17 @@ export default function ProductFormClient({
       if (newType === "percentage") {
         const pct = Math.round((diff / numOrig) * 100 * 10) / 10;
         setDiscountValue(String(pct));
+        // Keep selling price synchronized with the actual rounded percentage calculation
+        setSellingPrice(String(calculateSellingPrice(numOrig, "percentage", pct)));
       } else if (newType === "fixed") {
-        setDiscountValue(String(Math.round(diff)));
+        const exactDiff = Math.round(diff * 100) / 100;
+        setDiscountValue(String(exactDiff));
+        setSellingPrice(String(calculateSellingPrice(numOrig, "fixed", exactDiff)));
       }
     } else {
       const numDisc = parseFloat(discountValue) || 0;
       if (!isNaN(numOrig) && numOrig > 0 && numDisc > 0) {
-        if (newType === "percentage") {
-          setSellingPrice(String(Math.max(0, Math.round(numOrig - (numOrig * numDisc) / 100))));
-        } else if (newType === "fixed") {
-          setSellingPrice(String(Math.max(0, Math.round(numOrig - numDisc))));
-        }
+        setSellingPrice(String(calculateSellingPrice(numOrig, newType, numDisc)));
       }
     }
   }
@@ -210,12 +209,10 @@ export default function ProductFormClient({
 
     if (discountType === "percentage") {
       const clamped = Math.min(100, numDisc);
-      const computedSell = Math.max(0, Math.round(numOrig - (numOrig * clamped) / 100));
-      setSellingPrice(String(computedSell));
+      setSellingPrice(String(calculateSellingPrice(numOrig, "percentage", clamped)));
     } else if (discountType === "fixed") {
       const clamped = Math.min(numOrig, numDisc);
-      const computedSell = Math.max(0, Math.round(numOrig - clamped));
-      setSellingPrice(String(computedSell));
+      setSellingPrice(String(calculateSellingPrice(numOrig, "fixed", clamped)));
     }
   }
 
@@ -307,16 +304,17 @@ export default function ProductFormClient({
       setDiscountValue(
         product.discount_value !== undefined ? String(product.discount_value) : "0"
       );
-      const p = product.price;
-      const dt = product.discount_type;
-      const dv = product.discount_value || 0;
-      if (dt === "percentage" && dv > 0) {
-        setSellingPrice(String(Math.max(0, Math.round(p - (p * dv) / 100))));
-      } else if (dt === "fixed" && dv > 0) {
-        setSellingPrice(String(Math.max(0, Math.round(p - dv))));
-      } else {
-        setSellingPrice(p !== undefined ? String(p) : "");
-      }
+      setSellingPrice(
+        product.price !== undefined
+          ? String(
+              calculateSellingPrice(
+                product.price,
+                product.discount_type,
+                product.discount_value
+              )
+            )
+          : ""
+      );
       setStatus(product.status || "active");
       setAvailability(product.availability || "in_stock");
       setShowWeight(
@@ -363,14 +361,24 @@ export default function ProductFormClient({
     formData.append("category_id", categoryId);
     formData.append("description", description);
     const numOrig = parseFloat(price) || 0;
-    const numSell = parseFloat(sellingPrice) || 0;
+    const numSell = parseFloat(sellingPrice);
+
+    if (numOrig > 0 && !isNaN(numSell) && numSell > numOrig) {
+      setErrorMessage(
+        "Selling price cannot exceed Original Price. Increase Original Price to raise the product price."
+      );
+      return;
+    }
 
     let finalDiscountType = discountType;
     let finalDiscountValue = discountValue;
 
-    if (numSell >= numOrig || numSell <= 0 || isNaN(numSell)) {
+    if (isNaN(numSell) || numSell >= numOrig || numSell <= 0 || numOrig <= 0) {
       finalDiscountType = "none";
       finalDiscountValue = "0";
+    } else if (finalDiscountType === "fixed") {
+      const exactDiff = Math.round((numOrig - numSell) * 100) / 100;
+      finalDiscountValue = String(exactDiff);
     }
 
     formData.append("price", price);
@@ -748,6 +756,12 @@ export default function ProductFormClient({
                     className="w-full pl-8 pr-3.5 py-2.5 bg-parchment border border-parchment-border rounded-lg text-sm font-semibold text-cocoa-950 focus:outline-none focus:border-cocoa-700"
                   />
                 </div>
+                {parseFloat(sellingPrice) > parseFloat(price) &&
+                  parseFloat(price) > 0 && (
+                    <p className="mt-1 text-[11px] text-rose-600 font-medium">
+                      Selling price cannot be higher than original price.
+                    </p>
+                  )}
               </div>
 
               {/* Discount Type */}
@@ -787,7 +801,7 @@ export default function ProductFormClient({
                   id="discountValue"
                   type="number"
                   min="0"
-                  step={discountType === "percentage" ? "0.1" : "1"}
+                  step={discountType === "percentage" ? "0.1" : "any"}
                   disabled={discountType === "none"}
                   value={discountType === "none" ? "0" : discountValue}
                   onChange={(e) => handleDiscountValueChange(e.target.value)}
@@ -797,30 +811,36 @@ export default function ProductFormClient({
             </div>
 
             {/* Live Pricing Summary Strip */}
-            {discountType !== "none" &&
-              parseFloat(discountValue) > 0 &&
-              parseFloat(price) > 0 &&
-              parseFloat(sellingPrice) < parseFloat(price) && (
-                <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
-                  <span className="font-medium">
-                    Active Discount:{" "}
-                    <strong>
-                      {discountType === "percentage"
-                        ? `${discountValue}% OFF`
-                        : `₹${parseFloat(discountValue).toLocaleString("en-IN")} OFF`}
-                    </strong>
+            {hasActiveDiscount(
+              parseFloat(price),
+              discountType,
+              parseFloat(discountValue)
+            ) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                <span className="font-medium">
+                  Active Discount:{" "}
+                  <strong>
+                    {discountType === "percentage"
+                      ? `${discountValue}% OFF`
+                      : `₹${parseFloat(discountValue).toLocaleString("en-IN")} OFF`}
+                  </strong>
+                </span>
+                <span>
+                  Customer pays:{" "}
+                  <strong className="text-emerald-950 font-bold font-mono text-sm">
+                    ₹
+                    {calculateSellingPrice(
+                      parseFloat(price),
+                      discountType,
+                      parseFloat(discountValue)
+                    ).toLocaleString("en-IN")}
+                  </strong>{" "}
+                  <span className="line-through text-emerald-700/70 ml-1">
+                    ₹{parseFloat(price || "0").toLocaleString("en-IN")}
                   </span>
-                  <span>
-                    Customer pays:{" "}
-                    <strong className="text-emerald-950 font-bold font-mono text-sm">
-                      ₹{parseFloat(sellingPrice || "0").toLocaleString("en-IN")}
-                    </strong>{" "}
-                    <span className="line-through text-emerald-700/70 ml-1">
-                      ₹{parseFloat(price || "0").toLocaleString("en-IN")}
-                    </span>
-                  </span>
-                </div>
-              )}
+                </span>
+              </div>
+            )}
           </section>
 
           {/* Card 3: Availability & Storefront Status */}

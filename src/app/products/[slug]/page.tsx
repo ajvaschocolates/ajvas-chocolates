@@ -19,6 +19,7 @@ import {
   getPriceValidUntilDate,
 } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
+import { calculateSellingPrice } from "@/lib/utils/pricing";
 
 export const revalidate = 60;
 
@@ -111,15 +112,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const availabilityUrl =
     availabilityMap[product.availability] || "https://schema.org/InStock";
 
-  let finalPrice = product.price;
-  if (product.discount_type === "percentage" && product.discount_value > 0) {
-    finalPrice = Math.max(
-      0,
-      product.price - (product.price * product.discount_value) / 100
-    );
-  } else if (product.discount_type === "fixed" && product.discount_value > 0) {
-    finalPrice = Math.max(0, product.price - product.discount_value);
-  }
+  const finalPrice = calculateSellingPrice(
+    product.price,
+    product.discount_type,
+    product.discount_value
+  );
 
   const schemaDescription =
     product.description && product.description.trim().length > 0

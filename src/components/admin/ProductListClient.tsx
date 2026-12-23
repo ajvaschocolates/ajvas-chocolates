@@ -4,6 +4,7 @@ import { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
 import { Product, Category } from "@/types/catalog";
 import { toggleProductStatusAction, deleteProductAction } from "@/app/admin/products/actions";
+import { calculateSellingPrice, hasActiveDiscount } from "@/lib/utils/pricing";
 import {
   Plus,
   Search,
@@ -319,6 +320,16 @@ export default function ProductListClient({
                       p.images && p.images.length > 0
                         ? p.images[0].image_url
                         : null;
+                    const sellingPrice = calculateSellingPrice(
+                      p.price,
+                      p.discount_type,
+                      p.discount_value
+                    );
+                    const isDiscounted = hasActiveDiscount(
+                      p.price,
+                      p.discount_type,
+                      p.discount_value
+                    );
 
                     return (
                       <tr
@@ -362,11 +373,26 @@ export default function ProductListClient({
                         </td>
 
                         {/* Price */}
-                        <td className="py-3.5 px-3 font-mono font-bold text-cocoa-950">
-                          ₹{p.price.toLocaleString("en-IN")}
-                          {p.discount_type !== "none" && p.discount_value > 0 && (
-                            <span className="block text-[10px] text-amber-800 font-normal">
-                              Offer active
+                        <td className="py-3.5 px-3 font-mono whitespace-nowrap">
+                          {isDiscounted ? (
+                            <div className="flex flex-col gap-0.5">
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="font-bold text-cocoa-950 text-sm">
+                                  ₹{sellingPrice.toLocaleString("en-IN")}
+                                </span>
+                                <span className="text-[11px] text-cocoa-500 line-through font-normal">
+                                  ₹{p.price.toLocaleString("en-IN")}
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-emerald-700 font-sans font-semibold">
+                                {p.discount_type === "percentage"
+                                  ? `${p.discount_value}% off`
+                                  : `₹${p.discount_value.toLocaleString("en-IN")} off`}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="font-bold text-cocoa-950 text-sm">
+                              ₹{p.price.toLocaleString("en-IN")}
                             </span>
                           )}
                         </td>
@@ -477,6 +503,16 @@ export default function ProductListClient({
                 p.images && p.images.length > 0
                   ? p.images[0].image_url
                   : null;
+              const sellingPrice = calculateSellingPrice(
+                p.price,
+                p.discount_type,
+                p.discount_value
+              );
+              const isDiscounted = hasActiveDiscount(
+                p.price,
+                p.discount_type,
+                p.discount_value
+              );
 
               return (
                 <div
@@ -513,10 +549,22 @@ export default function ProductListClient({
                       <h3 className="font-bold text-sm text-cocoa-950 truncate mt-0.5">
                         {p.name}
                       </h3>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="font-semibold text-cocoa-950 text-sm font-mono">
-                          ₹{p.price.toLocaleString("en-IN")}
+                      <div className="flex flex-wrap items-baseline gap-2 mt-1">
+                        <span className="font-bold text-cocoa-950 text-sm font-mono">
+                          ₹{sellingPrice.toLocaleString("en-IN")}
                         </span>
+                        {isDiscounted && (
+                          <>
+                            <span className="text-xs text-cocoa-500 line-through font-mono">
+                              ₹{p.price.toLocaleString("en-IN")}
+                            </span>
+                            <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                              {p.discount_type === "percentage"
+                                ? `${p.discount_value}% OFF`
+                                : `₹${p.discount_value.toLocaleString("en-IN")} OFF`}
+                            </span>
+                          </>
+                        )}
                         <span className="text-xs text-cocoa-600 font-mono">
                           ({p.weight_grams}g)
                         </span>

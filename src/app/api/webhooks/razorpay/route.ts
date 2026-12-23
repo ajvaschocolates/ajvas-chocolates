@@ -7,6 +7,7 @@ import {
   parseOrderItemsFromRazorpayNotes,
   parsePricingFromRazorpayNote,
 } from "@/lib/razorpay/order-notes";
+import { calculateSellingPrice } from "@/lib/utils/pricing";
 
 type ServiceSupabaseClient = ReturnType<typeof createServiceRoleClient>;
 
@@ -67,13 +68,11 @@ async function persistWebhookOrderItems(
       const box = entry.giftBoxId ? giftBoxMap.get(entry.giftBoxId) : undefined;
       let resolvedUnitPrice = entry.unitPrice;
       if (resolvedUnitPrice <= 0 && prod) {
-        let price = Number(prod.price) || 0;
-        if (prod.discount_type === "percentage" && Number(prod.discount_value) > 0) {
-          price = Math.max(0, Math.round(price * (1 - Number(prod.discount_value) / 100)));
-        } else if (prod.discount_type === "fixed" && Number(prod.discount_value) > 0) {
-          price = Math.max(0, price - Number(prod.discount_value));
-        }
-        resolvedUnitPrice = price;
+        resolvedUnitPrice = calculateSellingPrice(
+          Number(prod.price) || 0,
+          prod.discount_type,
+          Number(prod.discount_value)
+        );
       }
 
       return {

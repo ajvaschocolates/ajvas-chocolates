@@ -145,6 +145,7 @@ import {
   getGiftPurposeConfig,
   validateGiftPurposeSelection,
 } from "@/lib/supabase/gift-purposes";
+import { calculateSellingPrice } from "@/lib/utils/pricing";
 
 export interface CreateRazorpayOrderResult {
   success: boolean;
@@ -416,12 +417,11 @@ async function calculateAuthoritativeOrderTotals(params: {
       resolvedGiftBoxImageUrl = dbBox?.image_url || item.giftBox.imageUrl || null;
     }
 
-    let unitPrice = Number(dbProduct.price);
-    if (dbProduct.discount_type === "percentage" && Number(dbProduct.discount_value) > 0) {
-      unitPrice = Math.max(0, Math.round(unitPrice * (1 - Number(dbProduct.discount_value) / 100)));
-    } else if (dbProduct.discount_type === "fixed" && Number(dbProduct.discount_value) > 0) {
-      unitPrice = Math.max(0, unitPrice - Number(dbProduct.discount_value));
-    }
+    const unitPrice = calculateSellingPrice(
+      Number(dbProduct.price),
+      dbProduct.discount_type,
+      Number(dbProduct.discount_value)
+    );
 
     const rateValidation = getProductUnitShippingCharge(dbProduct, zone);
     if (!rateValidation.valid) {
